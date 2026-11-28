@@ -60,6 +60,7 @@ body {
 
 .hero-section {
   width: 100%;
+  padding: 50px 0;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -420,7 +421,6 @@ body {
   width: 90%;
   display: flex;
   justify-content: space-around;
-  padding: 20px 0;
 }
 
 .section-txt-container {
@@ -459,6 +459,7 @@ body {
 
 .tier-plan-details-section {
   padding: 50px 0;
+  /* height: 100vh; */
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -695,9 +696,6 @@ body {
 @media (max-width: 480px) {
   .tier-plans-heading {
     margin-bottom: 25px;
-  }
-  .tier-plan-details-section {
-    padding: 0;
   }
 }
 
