@@ -1,2 +1,8 @@
-.vercel
-.env*
+node_modules/
+.env
+.env.local
+.env.*.local
+.vercel/
+*.log
+.DS_Store
+schema-dump.txt
