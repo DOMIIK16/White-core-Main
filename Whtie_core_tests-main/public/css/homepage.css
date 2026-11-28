@@ -1,0 +1,802 @@
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: rgba(255, 255, 255, 0.05) #000000;
+}
+
+body {
+  background-color: black;
+  margin: 0;
+}
+
+@view-transition {
+  navigation: auto; /* Enables transition on normal page clicks */
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.5s;
+}
+
+.header {
+  width: 100%;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(0, 0, 0, 0.5);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  left: 0;
+  height: 60px;
+}
+
+.header-content-parent-container {
+  width: 95%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.white-core-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+.White-core-heading-text {
+  color: white;
+  font-family: "Cormorant Garamond", serif;
+  font-weight: bold;
+  font-size: clamp(15px, 1vw + 0.85rem, 20px);
+}
+
+.white-core-small-icon {
+  width: 35px;
+  height: 30px;
+}
+
+.hero-section {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background: radial-gradient(
+    circle at top,
+    rgba(18, 11, 8, 0.95) 0%,
+    rgba(10, 10, 10, 0.96) 35%,
+    #000000 70%,
+    #000000 100%
+  );
+}
+
+.hero-section-parent-container {
+  width: 90%;
+  display: flex;
+  justify-content: space-around;
+}
+
+.hero-txts-container {
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  gap: 3rem;
+}
+
+.get-paid-to-txt {
+  font-size: clamp(14px, 1.25vw + 0.85rem, 16px);
+  font-family: "Teachers", sans-serif;
+  background-color: #b8a98f;
+  border-radius: 25px;
+  padding: 10px 20px;
+  border: 1px solid rgba(214, 194, 158, 0.25);
+}
+
+.hero-heading-txt {
+  font-family: "Cormorant Garamond", serif;
+  color: white;
+  letter-spacing: 1px;
+  font-size: clamp(2rem, 3vw + 1rem, 4rem);
+  margin: 5px 0;
+}
+
+.sub-txt {
+  font-family: "Teachers", sans-serif;
+  color: #cacaca;
+  font-size: clamp(11px, 1vw + 0.8rem, 13px);
+  margin: 0;
+}
+
+.get-started-btn {
+  border: 1px solid rgba(214, 194, 158, 0.25);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.5s ease;
+}
+
+.get-started-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.get-started-btn:active {
+  filter: brightness(0.6);
+}
+
+.get-started-btn-txt {
+  margin: 0;
+  padding: 5px 8px;
+  font-size: clamp(14px, 1.25vw + 0.85rem, 16px);
+  font-family: "Cormorant Garamond", serif;
+  /* color: #b8a98f; */
+  font-weight: bold;
+}
+
+.mother-company-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 20px;
+}
+
+.powered-by-container {
+  background-color: #000000;
+  display: flex;
+  align-items: center;
+  border: 1px solid rgba(214, 194, 158, 0.25);
+  border-radius: 20px;
+}
+
+.powered-by-txt {
+  font-family: "Teachers", sans-serif;
+  background-color: #b8a98f;
+  padding: 5px 8px;
+  font-size: clamp(14px, 1.25vw + 0.85rem, 16px);
+  border-radius: 50px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.company-name {
+  padding: 2px 14px;
+  font-size: clamp(16px, 1.25vw + 0.85rem, 18px);
+  font-weight: bold;
+  font-family: "Charm", cursive;
+  font-weight: 1000;
+  font-style: normal;
+  color: white;
+}
+
+.hero-section-images-container {
+  width: 40%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sample-image-container {
+  width: 100%;
+  height: 70%;
+  display: flex;
+  border-radius: 20px;
+  background-size: cover;
+  background-image: url("/images/wallet.png");
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.sample-image-container:hover {
+  opacity: 0.6;
+}
+
+.sample-image-container:hover .sample-image-txt {
+  opacity: 1;
+}
+
+.sample-image-txt {
+  font-family: "Cormorant Garamond", serif;
+  opacity: 0;
+  color: white;
+  transition: all 0.5s ease;
+  letter-spacing: 1px;
+  font-size: clamp(2.5rem, 3.5vw + 1.5rem, 5.5rem);
+  margin: 5px 0;
+}
+
+@media (max-width: 1000px) {
+  .home-tier-abt {
+    display: none;
+  }
+  .hero-section-parent-container {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 50px 0 20px;
+    gap: 1rem;
+  }
+  .hero-section {
+    height: auto;
+  }
+  .hero-txts-container {
+    width: 100%;
+    text-align: center;
+    gap: 0.5rem;
+  }
+  .hero-section-images-container {
+    width: 100%;
+    height: 220px;
+  }
+
+  .sample-image-container {
+    height: 85%;
+  }
+}
+
+@media (max-width: 400px) {
+  .section-heading-container {
+    text-align: center;
+  }
+  .top-get-started-btn {
+    display: none;
+  }
+}
+
+.start-up-section {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(58, 35, 15, 0.35) 10%,
+    rgba(35, 20, 10, 0.2) 45%,
+    rgba(10, 8, 8, 0.1) 70%,
+    #000 100%
+  );
+  display: flex;
+  align-items: center;
+  width: 100%;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 50px 0;
+}
+
+.start-up-section-content-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  width: 100%;
+}
+
+.section-heading-container {
+  width: 80%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.start-up-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.micro-heading-txt {
+  font-family: "Teachers", sans-serif;
+  color: #b8a98f;
+  letter-spacing: 1px;
+  margin: 0;
+  font-size: clamp(13px, 1.25vw + 0.85rem, 15px);
+}
+
+.section-heading-txt {
+  font-family: "Cormorant Garamond", serif;
+  color: white;
+  letter-spacing: 2px;
+  margin: 0;
+  font-size: clamp(17px, 1.5vw + 0.95rem, 39px);
+}
+
+.tier-earnings-txt-spaned {
+  color: #b88746;
+}
+
+.steps-parent-container {
+  display: flex;
+  width: 90%;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.step {
+  width: 30%;
+  padding: 20px;
+  background-color: #000000;
+  border-radius: 20px;
+  border: 1px solid rgba(214, 194, 158, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  transition: border-color 0.3s ease;
+}
+.step:hover {
+  border-color: rgba(184, 135, 70, 0.65);
+  cursor: pointer;
+}
+
+.step.middle-step {
+  flex-direction: column;
+}
+
+.step-content-container {
+  display: flex;
+  justify-content: space-between;
+}
+
+.step-illustration-img-container {
+  border-radius: 10px;
+  width: 45%;
+}
+
+.step-illustration-img-container.middle-step-img {
+  border-bottom-left-radius: 35%;
+  border-bottom-right-radius: 35%;
+  width: 60%;
+  overflow: hidden;
+}
+
+.step-illustration-img {
+  max-width: 100%;
+  height: auto;
+}
+
+.step-illustration-img-container.register-img-container {
+  border-bottom-right-radius: 85%;
+  overflow: hidden;
+}
+
+.step-illustration-img-container.start-refering-img-container {
+  border-bottom-left-radius: 85%;
+  overflow: hidden;
+}
+
+.step-explaination-container {
+  width: 45%;
+}
+
+.step-explaination-container.middle-step-txt {
+  width: 100%;
+}
+.step-heading-txt {
+  color: white;
+  font-family: "Cormorant Garamond", serif;
+  margin: 5px;
+  font-size: clamp(16px, 1.25vw + 0.85rem, 18px);
+}
+
+.body-txt {
+  color: #b8a98f;
+  margin: 0;
+  font-size: clamp(10px, 1.25vw + 0.85rem, 12px);
+  font-family: "Teachers", sans-serif;
+}
+
+.steps-parent-container {
+  display: flex;
+  width: 90%;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+}
+
+@media (max-width: 1000px) {
+  .steps-parent-container {
+    flex-direction: column;
+  }
+
+  .step {
+    width: 80%;
+  }
+}
+
+.white-core-explaination-section {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.explaination-parent-container {
+  width: 90%;
+  display: flex;
+  justify-content: space-around;
+  padding: 20px 0;
+}
+
+.section-txt-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  width: 40%;
+}
+
+.video-container {
+  width: 40%;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.video {
+  width: 100%;
+  border-radius: 20px;
+  border: 1px solid rgba(214, 194, 158, 0.25);
+}
+
+@media (max-width: 700px) {
+  .explaination-parent-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+  }
+  .section-txt-container {
+    width: 80%;
+  }
+  .video-container {
+    width: 80%;
+  }
+}
+
+.tier-plan-details-section {
+  padding: 50px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background-color: #000000;
+  gap: 2rem;
+}
+
+.detialed-tier-plans-heading-container {
+  width: 80%;
+  display: flex;
+  gap: 0.5rem;
+  flex-direction: column;
+}
+
+.detailed-benefit-heading {
+  color: #e1dcc9;
+  font-family: "Cormorant Garamond", serif;
+  font-weight: bold;
+  margin: 0;
+}
+
+.tier-plans-heading {
+  text-align: center;
+  max-width: 650px;
+  margin: 0 auto 35px;
+}
+.section-eyebrow {
+  display: inline-block;
+  color: #b88746;
+  font-size: 13px;
+  letter-spacing: 3px;
+  margin-bottom: 16px;
+}
+.tier-plans-heading h1 {
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+.tier-plans-heading p {
+  color: #b8a98f;
+  line-height: 1.7;
+  margin: 0;
+  font-size: 15px;
+}
+
+.tier-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 90%;
+}
+
+.tier-card {
+  background: #080808;
+  border: 1px solid rgba(184, 135, 70, 0.28);
+  border-radius: 20px;
+  overflow: hidden;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.tier-card:hover {
+  border-color: rgba(184, 135, 70, 0.65);
+}
+.tier-card.active {
+  box-shadow: 0 8px 30px rgba(184, 135, 70, 0.07);
+}
+
+.tier-toggle {
+  width: 100%;
+  padding: 20px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.tier-toggle.active {
+  border-bottom: 0.5px rgba(214, 194, 158, 0.25) solid;
+  margin-bottom: 10px;
+}
+
+.tier-badge {
+  border-radius: 50%;
+  border: 1px solid #b88746;
+  background: rgba(184, 135, 70, 0.1);
+  color: #d6b477;
+  padding: 7px 10px;
+  margin: 0;
+}
+
+.tier-badge.silver {
+  color: #d1d1d1;
+  border-color: #929292;
+  background: rgba(192, 192, 192, 0.08);
+}
+
+.tier-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: auto;
+}
+.tier-name {
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(15px, 1vw + 0.85rem, 20px);
+  font-weight: 600;
+  white-space: nowrap;
+  margin: 0;
+  color: #b8a98f;
+}
+
+.tier-label {
+  border: 1px solid rgba(184, 135, 70, 0.22);
+  border-radius: 20px;
+  padding: 7px 15px;
+  color: #b8a98f;
+  font-size: clamp(11px, 0.8vw + 0.6rem, 13px);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.tier-rate {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.rate-label {
+  color: #8e8473;
+  font-size: clamp(9px, 0.8vw + 0.6rem, 11px);
+  letter-spacing: 1px;
+  white-space: nowrap;
+  margin: 0;
+}
+.rate-value {
+  background: rgba(184, 135, 70, 0.14);
+  border: 1px solid rgba(184, 135, 70, 0.18);
+  border-radius: 30px;
+  color: #d6b477;
+  padding: 9px 17px;
+  font-size: clamp(14px, 0.8vw + 0.6rem, 16px);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.tier-details {
+  display: none;
+  justify-content: space-around;
+  margin-bottom: 20px;
+}
+
+.tier-details.active {
+  display: flex;
+}
+
+.tier-column {
+  width: 30%;
+}
+
+.tier-column h3 {
+  color: #d6b477;
+  font-size: clamp(12px, 0.8vw + 0.6rem, 14px);
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 0 0 16px;
+}
+.tier-column ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tier-column li {
+  position: relative;
+  padding-left: 28px;
+  margin-bottom: 12px;
+  color: #c9c0b0;
+  font-size: clamp(12px, 0.8vw + 0.6rem, 14px);
+  line-height: 1.6;
+}
+.tier-column li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #b88746;
+  font-size: clamp(12px, 0.8vw + 0.6rem, 16px);
+}
+
+.tier-footer {
+  width: fit-content;
+  max-width: 100%;
+  margin: 22px auto 0;
+  padding: 17px 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid rgba(184, 135, 70, 0.22);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.015);
+}
+.footer-icon {
+  color: #d6b477;
+  font-size: clamp(20px, 1.8vw + 1rem, 26px);
+}
+.tier-footer p {
+  color: #b8a98f;
+  font-size: clamp(11px, 0.8vw + 0.6rem, 13px);
+  line-height: 1.6;
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .start-up-section {
+    padding: 20px 0;
+  }
+  .tier-plans-section {
+    width: 94%;
+    margin: 40px auto;
+  }
+
+  .rate-label {
+    display: none;
+  }
+  .tier-footer {
+    width: 60%;
+  }
+}
+@media (max-width: 480px) {
+  .tier-plans-heading {
+    margin-bottom: 25px;
+  }
+  .tier-plan-details-section {
+    padding: 0;
+  }
+}
+
+.buttom-container {
+  width: 100%;
+  padding: 70px 0 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(58, 35, 15, 0.35) 10%,
+    rgba(35, 20, 10, 0.2) 45%,
+    rgba(10, 8, 8, 0.1) 70%,
+    #000 100%
+  );
+}
+
+.buttom-container-content-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  align-items: center;
+}
+
+.buttom-container-stay-connected-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+.buttom-container-a-container {
+  display: flex;
+  justify-content: space-around;
+  width: 40%;
+}
+
+.homepage-link-text {
+  color: #b88746;
+  font-family: "Cormorant Garamond", serif;
+  text-decoration: none;
+  font-size: clamp(10px, 1.25vw + 0.85rem, 14px);
+}
+.homepage-link-text:hover {
+  color: white;
+  transition: color 0.3s ease;
+}
+
+.built-on-trust-txt {
+  font-family: "Cormorant Garamond", serif;
+  color: #e1dcc9;
+  font-size: clamp(10px, 1.25vw + 0.85rem, 14px);
+  padding: 0;
+}
+
+.footer-container {
+  width: 80%;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  margin: 0 0 20px;
+}
+
+.white-core-small-icon {
+  width: 35px;
+  height: 30px;
+}
+
+.footer-txt {
+  font-family: "Teachers", sans-serif;
+  color: white;
+  margin: 0;
+  font-size: clamp(7px, 1vw + 0.75rem, 10px);
+}
+
+@media (max-width: 1000px) {
+  .footer-container {
+    width: 90%;
+  }
+}
+@media (max-width: 600px) {
+  .hero-section {
+    padding: 20px 0;
+  }
+  .buttom-container-a-container {
+    width: 80%;
+    gap: 0.5rem;
+  }
+  .buttom-container-stay-connected-body-txt-container {
+    width: 80%;
+    text-align: center;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
