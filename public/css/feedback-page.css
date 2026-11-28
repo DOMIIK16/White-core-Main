@@ -1,6 +1,8 @@
 html {
-  scroll-behavior: smooth;
   scrollbar-color: rgba(255, 255, 255, 0.05) #000000;
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  scrollbar-width: thin;
 }
 
 body {

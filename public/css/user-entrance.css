@@ -1,3 +1,10 @@
+html {
+  scrollbar-color: rgba(255, 255, 255, 0.05) #000000;
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  scrollbar-width: thin;
+}
+
 body {
   margin: 0;
   background-color: black;
@@ -255,8 +262,7 @@ body {
   border: 1px solid rgba(190, 70, 70, 0.5);
   background: rgba(120, 20, 20, 0.25);
   color: #f0c8c8;
-  font-family: 'Teachers', sans-serif;
+  font-family: "Teachers", sans-serif;
   font-size: clamp(12px, 0.8vw + 0.7rem, 14px);
   text-align: center;
 }
-
