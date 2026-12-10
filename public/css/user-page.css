@@ -295,13 +295,6 @@ body {
   justify-content: center;
   align-items: center;
 }
-.box-content-container {
-  width: 80%;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  justify-content: center;
-}
 
 .box-heading-texts {
   font-family: "Teachers", sans-serif;
@@ -309,26 +302,6 @@ body {
   letter-spacing: 1px;
   padding: 0;
   margin: 0;
-}
-.bal-image-container,
-.referral-container-image {
-  display: flex;
-  gap: 1rem;
-  width: 100%;
-  align-items: center;
-}
-
-.box-sample-image-contanier {
-  width: 40px;
-  height: 80%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.box-sample-image {
-  max-width: 100%;
-  height: auto;
 }
 
 .numerical-digits {
