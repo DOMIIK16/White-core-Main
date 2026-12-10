@@ -88,20 +88,29 @@
           </div>
 
           <div class="box">
-            <div class="box-content-container">
-              <div class="box-heading-container">
-                <p class="box-heading-texts">Referral Count</p>
-              </div>
+            <div class="box-container">
+              <div class="box">
 
-              <div class="referral-container-image">
-                <div class="box-sample-image-contanier">
-                  <img src="/images/referral-count-icon.png" class="box-sample-image" alt="" />
+
+                <p class="box-heading-texts">Earnings (₦).</p>
+
+                <p class="numerical-digits"><%= stats.total_earned %></p>
+
+                <div class="more-options-container">
+                  <p class="more-options-txt">Withdraw</p>
                 </div>
 
-                <p class="numerical-digits"><%= stats.referral_count %></p>
               </div>
-              <div class="referral-table-btn">
-                <a class="more-options-txt" href="#referral-table-section">View referrals</a>
+
+              <div class="box">
+
+                <p class="box-heading-texts">Referral Count</p>
+
+                <p class="numerical-digits"><%= stats.referral_count %></p>
+                <div class="referral-table-btn">
+                  <a class="more-options-txt" href="#referral-table-section">View referrals</a>
+                </div>
+
               </div>
             </div>
           </div>
@@ -212,7 +221,7 @@
         <span class="numerical-digits" style="font-size: clamp(11px, 0.8vw + 0.6rem, 13px);"><%= stats.available_balance %></span>
       </p>
       <form action="/withdraw" class="action-input-form" method="post">
-        <input type="number" name="amount" class="action-input" placeholder="Amount" step="0.01" min="<%= withdrawalMinRaw %>" required />
+        <input type="number" name="amount" class="action-input" placeholder="Amount" step="100" min="<%= withdrawalMinRaw %>" required />
 
         <button type="submit" class="submit-details-btn">
           <p class="submit-btn-txt">Submit</p>

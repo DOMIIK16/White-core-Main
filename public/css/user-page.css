@@ -746,8 +746,15 @@ body {
   flex-wrap: wrap;
 }
 
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: transparent;
+  border-bottom: 1.5px solid #b88746;
+}
+
 .action-input {
-  background: black;
+  background-color: black;
   border: 1px solid rgba(184, 135, 70, 0.28);
   border-radius: 10px;
   overflow: hidden;
@@ -756,7 +763,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  color: white;
+  color: #b8a98f;
 }
 
 .action-input.update-withdrawal-account-input {
@@ -951,7 +958,7 @@ body {
 .flash-txt {
   margin: 0;
   color: #e1dcc9;
-  font-family: 'Teachers', sans-serif;
+  font-family: "Teachers", sans-serif;
   font-size: clamp(12px, 1vw + 0.7rem, 14px);
   text-align: center;
 }
@@ -961,10 +968,9 @@ body {
 }
 
 .session-setting-txt {
-  font-family: 'Teachers', sans-serif;
+  font-family: "Teachers", sans-serif;
 }
 
 .tier-upgrade-container form {
   display: contents;
 }
-
