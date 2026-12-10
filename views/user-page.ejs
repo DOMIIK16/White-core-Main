@@ -67,52 +67,32 @@
           </article>
         </div>
 
+
         <div class="box-container">
           <div class="box">
-            <div class="box-content-container">
-              <div class="box-heading-container">
-                <p class="box-heading-texts">Total earnings</p>
-              </div>
 
-              <div class="bal-image-container">
-                <div class="box-sample-image-contanier">
-                  <img src="/images/earnings-icon.png" class="box-sample-image" alt="" />
-                </div>
 
-                <p class="numerical-digits"><%= stats.total_earned %></p>
-              </div>
-              <div class="more-options-container" data-action="withdraw">
-                <p class="more-options-txt">Withdraw</p>
-              </div>
+            <p class="box-heading-texts">Earnings (₦).</p>
+
+            <p class="numerical-digits"><%= stats.total_earned %></p>
+
+            <div class="more-options-container">
+              <p class="more-options-txt">Withdraw</p>
             </div>
+
           </div>
 
+          <div class="box">
 
-          <div class="box-container">
-            <div class="box">
+            <p class="box-heading-texts">Referral Count</p>
 
-
-              <p class="box-heading-texts">Earnings (₦).</p>
-
-              <p class="numerical-digits"><%= stats.total_earned %></p>
-
-              <div class="more-options-container">
-                <p class="more-options-txt">Withdraw</p>
-              </div>
-
+            <p class="numerical-digits"><%= stats.referral_count %></p>
+            <div class="referral-table-btn">
+              <a class="more-options-txt" href="#referral-table-section">View referrals</a>
             </div>
 
-            <div class="box">
-
-              <p class="box-heading-texts">Referral Count</p>
-
-              <p class="numerical-digits"><%= stats.referral_count %></p>
-              <div class="referral-table-btn">
-                <a class="more-options-txt" href="#referral-table-section">View referrals</a>
-              </div>
-
-            </div>
           </div>
+        </div>
 
 
       </section>
