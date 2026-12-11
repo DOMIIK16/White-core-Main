@@ -1,22 +1,23 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>White Core | Register page</title>
-    <link rel="icon" type="image/png" href="/images/favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/css/user-entrance.css" />
-  </head>
 
-  <body>
-    <section class="form-section">
-      <div class="user-details-container">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>White Core | Register page</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/user-entrance.css" />
+</head>
+
+<body>
+  <section class="form-section">
+
+
+    <form class="form" action="/register" method="POST">
+      <div class="user-details-container page active">
         <div class="user-details-container-heading">
           <h1 class="section-heading-txt">Register</h1>
         </div>
@@ -25,96 +26,22 @@
           <% if (locals.error) { %>
           <p class="form-error" role="alert"><%= error %></p>
           <% } %>
+          <input type="email" name="email" placeholder="Email: Enter a valid Email" class="email-input" value="<%= form.email %>" autocomplete="email" required />
+          <input type="password" name="password" placeholder="Password (at least 8 characters)" class="password-input" autocomplete="new-password" minlength="8" required />
+          <input type="password" name="confirmPassword" placeholder="Confirm Password" class="confirm-password-input" autocomplete="new-password" minlength="8" required />
+          <input type="text" name="username" placeholder="Username: Choose a unique username" class="username-input" value="<%= form.username %>" autocomplete="username" maxlength="20" required />
+          <input type="text" name="referralCode" placeholder="Referral Code: Optional" class="referral-code-input" value="<%= form.referralCode %>" maxlength="16" />
 
-          <form class="form" action="/register" method="POST">
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              class="email-input"
-              value="<%= form.email %>"
-              autocomplete="email"
-              required
-            />
-            <input
-              type="password"
-              name="password"
-              placeholder="Password (at least 8 characters)"
-              class="password-input"
-              autocomplete="new-password"
-              minlength="8"
-              required
-            />
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm Password"
-              class="confirm-password-input"
-              autocomplete="new-password"
-              minlength="8"
-              required
-            />
-            <input
-              type="text"
-              name="username"
-              placeholder="Username"
-              class="username-input"
-              value="<%= form.username %>"
-              autocomplete="username"
-              maxlength="20"
-              required
-            />
-            <input
-              type="text"
-              name="referralCode"
-              placeholder="Referral Code: Optional"
-              class="referral-code-input"
-              value="<%= form.referralCode %>"
-              maxlength="16"
-            />
+        </div>
 
-            <label class="plan-card-label">
-              <input
-                type="radio"
-                name="tier"
-                value="tier1"
-                class="tier-radio-input"
-                <%= form.tier === "tier2" ? "" : "checked" %>
-              />
 
-              <div class="tier-heading">
-                <p class="tier-label">Member</p>
-              </div>
 
-              <div class="tier-rate">
-                <p class="rate-value">60%</p>
-              </div>
-            </label>
-
-            <label class="plan-card-label">
-              <input
-                type="radio"
-                name="tier"
-                value="tier2"
-                class="tier-radio-input"
-                <%= form.tier === "tier2" ? "checked" : "" %>
-              />
-
-              <div class="tier-heading">
-                <p class="tier-label">Silver</p>
-              </div>
-
-              <div class="tier-rate">
-                <p class="rate-value">70%</p>
-              </div>
-            </label>
-
-            <div class="submit-details-btn-container">
-              <button type="submit" class="submit-details-btn">
-                <p class="submit-btn-txt">Submit</p>
-              </button>
-            </div>
-          </form>
+        <div class="next-btn-container">
+          <div class="next-btn">
+            <p class="next-btn-txt">
+              Select Tier Plan
+            </p>
+          </div>
         </div>
 
         <div class="change-of-action-container">
@@ -126,6 +53,45 @@
           </p>
         </div>
       </div>
-    </section>
-  </body>
+
+
+
+      <div class="select-tier-plan-container page">
+        <div class="select-tier-plan-content-container">
+          <label class="plan-card-label">
+            <input type="radio" name="tier" value="tier1" class="tier-radio-input" <%= form.tier === "tier2" ? "" : "checked" %> />
+
+            <div class="tier-heading">
+              <p class="tier-label">Member</p>
+            </div>
+
+            <div class="tier-rate">
+              <p class="rate-value">60%</p>
+            </div>
+          </label>
+
+          <label class="plan-card-label">
+            <input type="radio" name="tier" value="tier2" class="tier-radio-input" <%= form.tier === "tier2" ? "checked" : "" %> />
+
+            <div class="tier-heading">
+              <p class="tier-label">Silver</p>
+            </div>
+
+            <div class="tier-rate">
+              <p class="rate-value">70%</p>
+            </div>
+          </label>
+          <div class="submit-details-btn-container">
+            <button type="submit" class="submit-details-btn">
+              <p class="submit-btn-txt payRegFee">Pay</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </section>
+  <script src="/js/user-entrance.js"></script>
+</body>
+
 </html>
