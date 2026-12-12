@@ -3,6 +3,7 @@ import cookieSession from "cookie-session";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
 
 import { query, withTransaction } from "./lib/db.js";
 import {
@@ -38,7 +39,9 @@ app.set("view engine", "ejs");
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 function resolveDir(name) {
   const besideModule = path.join(moduleDir, name);
-  return fs.existsSync(besideModule) ? besideModule : path.join(process.cwd(), name);
+  return fs.existsSync(besideModule)
+    ? besideModule
+    : path.join(process.cwd(), name);
 }
 
 app.set("views", resolveDir("views"));
@@ -89,6 +92,33 @@ function requireAuth(req, res, next) {
   next();
 }
 
+async function requirePaidMembership(req, res, next) {
+  try {
+    const result = await query(
+      `SELECT id
+   FROM payments
+   WHERE user_id = $1
+     AND purpose = 'registration'
+     AND status = 'paid'
+     AND provider = 'paystack'
+   LIMIT 1`,
+      [req.session.userId],
+    );
+
+    if (result.rowCount === 0) {
+      return res.redirect("/payment/pending");
+    }
+
+    next();
+  } catch (error) {
+    console.error("Membership verification failed:", error);
+
+    return res
+      .status(503)
+      .send("We couldn't verify your membership. Please try again shortly.");
+  }
+}
+
 function appBaseUrl(req) {
   if (process.env.APP_URL) {
     return process.env.APP_URL.replace(/\/+$/, "");
@@ -111,6 +141,31 @@ function normaliseReferralCode(value) {
   return String(value || "")
     .trim()
     .toUpperCase();
+}
+
+async function paystackRequest(endpoint, method = "GET", body = null) {
+  const secretKey = process.env.PAYSTACK_SECRET_KEY;
+
+  if (!secretKey) {
+    throw new Error("Paystack secret key is missing.");
+  }
+
+  const response = await fetch(`https://api.paystack.co${endpoint}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      "Content-Type": "application/json",
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.status) {
+    throw new Error(result.message || "Paystack request failed.");
+  }
+
+  return result.data;
 }
 
 async function findTierBySlug(slug) {
@@ -208,12 +263,13 @@ app.post(
   "/register",
   asyncRoute(async (req, res) => {
     const form = {
-      email: String(req.body.email || "").trim(),
+      email: String(req.body.email || "")
+        .trim()
+        .toLowerCase(),
       username: String(req.body.username || "").trim(),
       referralCode: normaliseReferralCode(req.body.referralCode),
       tier: String(req.body.tier || "tier1").trim(),
     };
-
     const password = String(req.body.password || "");
     const confirmPassword = String(req.body.confirmPassword || "");
 
@@ -223,20 +279,24 @@ app.post(
     if (!form.email || !form.email.includes("@")) {
       return fail("Enter a valid email address.");
     }
+
     if (!USERNAME_PATTERN.test(form.username)) {
       return fail(
         "Username must be 3–20 characters and use letters, numbers or underscores only.",
       );
     }
+
     if (password.length < 8) {
       return fail("Password must be at least 8 characters long.");
     }
+
     if (password !== confirmPassword) {
       return fail("Passwords do not match.");
     }
 
     const tier = await findTierBySlug(form.tier);
-    if (!tier) {
+
+    if (!tier || !tier.registration_fee || Number(tier.registration_fee) <= 0) {
       return fail("Choose a valid tier plan.");
     }
 
@@ -244,10 +304,12 @@ app.post(
       if (!REFERRAL_PATTERN.test(form.referralCode)) {
         return fail("That referral code is not valid.");
       }
+
       const referrer = await query(
         `SELECT 1 FROM profiles WHERE referral_code = $1`,
         [form.referralCode],
       );
+
       if (referrer.rowCount === 0) {
         return fail("That referral code does not exist.");
       }
@@ -257,11 +319,13 @@ app.post(
       `SELECT 1 FROM profiles WHERE lower(username) = lower($1)`,
       [form.username],
     );
+
     if (usernameTaken.rowCount > 0) {
-      return fail("That username is already taken. Try another one.");
+      return fail("That username is already taken.");
     }
 
     let authUser;
+
     try {
       authUser = await createUser({
         email: form.email,
@@ -273,51 +337,75 @@ app.post(
       });
     } catch (error) {
       console.error("Registration failed:", error);
+
       if (error.code === "email_exists" || error.status === 422) {
         return fail("An account with that email already exists.");
       }
+
       if (error.code === "weak_password") {
-        return fail("That password is too weak. Choose a stronger one.");
+        return fail("That password is too weak.");
       }
-      return fail(
-        "We could not create your account right now. Please try again.",
-      );
+
+      return fail("We could not create your account. Please try again.");
     }
 
-    // The handle_new_user trigger has created the profile by now. Record the
-    // selected tier and the registration fee that still needs to be confirmed.
     try {
-      await withTransaction(async (client) => {
-        await client.query(`UPDATE profiles SET tier_id = $1 WHERE id = $2`, [
-          tier.id,
+      // Generate a unique reference for this payment.
+      const reference = `WC-${randomUUID()}`;
+
+      // Paystack expects the amount in kobo, not naira.
+      const amountInKobo = Math.round(Number(tier.registration_fee) * 100);
+
+      // Create a pending payment record.
+      const paymentResult = await query(
+        `INSERT INTO payments
+           (user_id, purpose, tier_id, amount, currency, status,
+            provider, provider_reference, metadata)
+         VALUES ($1, 'registration', $2, $3, 'NGN', 'pending',
+                 'paystack', $4, $5::jsonb)
+         RETURNING id`,
+        [
           authUser.id,
-        ]);
+          tier.id,
+          tier.registration_fee,
+          reference,
+          JSON.stringify({ source: "web" }),
+        ],
+      );
 
-        await client.query(
-          `INSERT INTO payments
-             (user_id, purpose, tier_id, amount, currency, status, provider, metadata)
-           VALUES ($1, 'registration', $2, $3, 'NGN', 'pending', 'manual', $4::jsonb)`,
-          [
-            authUser.id,
-            tier.id,
-            tier.registration_fee,
-            JSON.stringify({ source: "web" }),
-          ],
-        );
+      const paymentId = paymentResult.rows[0].id;
+
+      // Ask Paystack to create the checkout session.
+      const payment = await paystackRequest("/transaction/initialize", "POST", {
+        email: authUser.email,
+        amount: amountInKobo,
+        currency: "NGN",
+        reference,
+        callback_url: `${appBaseUrl(req)}/payment/callback`,
+        metadata: {
+          payment_id: paymentId,
+          user_id: authUser.id,
+          tier_id: tier.id,
+          purpose: "registration",
+        },
       });
-    } catch (error) {
-      // The account exists and is usable; do not block the sign-up over a
-      // bookkeeping row. The failure is logged for the operator.
-      console.error("Could not record registration payment:", error);
-    }
 
-    req.session = { userId: authUser.id, email: authUser.email };
-    setFlash(
-      req,
-      "success",
-      `Welcome to White Core, ${form.username}! Your ${tier.name} account is ready.`,
-    );
-    res.redirect("/user-page");
+      // Send the user to Paystack checkout.
+      return res.redirect(payment.authorization_url);
+    } catch (error) {
+      console.error("Payment initialization failed:", error);
+
+      return res.status(500).render("register", {
+        error:
+          "Your account was created, but we couldn't start payment. Please contact support before registering again.",
+        form: {
+          email: form.email,
+          username: form.username,
+          referralCode: form.referralCode,
+          tier: form.tier,
+        },
+      });
+    }
   }),
 );
 
@@ -366,8 +454,115 @@ app.post("/logout", (req, res) => {
 });
 
 app.get(
+  "/payment/callback",
+  asyncRoute(async (req, res) => {
+    const reference = req.query.reference;
+
+    if (!reference || typeof reference !== "string") {
+      return res.redirect("/payment/pending");
+    }
+
+    // 1. Find the payment in our database.
+    const paymentResult = await query(
+      `SELECT
+         p.id,
+         p.user_id,
+         p.tier_id,
+         p.amount,
+         p.currency,
+         p.status,
+         p.purpose,
+         pr.email
+       FROM payments p
+       JOIN profiles pr ON pr.id = p.user_id
+       WHERE p.provider = 'paystack'
+         AND p.provider_reference = $1
+       LIMIT 1`,
+      [reference],
+    );
+
+    if (paymentResult.rowCount === 0) {
+      return res.redirect("/payment/pending");
+    }
+
+    const payment = paymentResult.rows[0];
+
+    // 2. Verify directly with Paystack.
+    const verified = await paystackRequest(
+      `/transaction/verify/${encodeURIComponent(reference)}`,
+    );
+
+    // 3. Check that the transaction matches our records.
+    const expectedAmount = Math.round(Number(payment.amount) * 100);
+
+    const paymentIsValid =
+      payment.purpose === "registration" &&
+      verified.status === "success" &&
+      verified.reference === reference &&
+      verified.amount === expectedAmount &&
+      verified.currency === payment.currency.trim() &&
+      verified.customer?.email?.toLowerCase() === payment.email.toLowerCase();
+
+    if (!paymentIsValid) {
+      return res.redirect("/payment/pending");
+    }
+
+    // 4. Update payment and membership together.
+    await withTransaction(async (client) => {
+      const lockedPayment = await client.query(
+        `SELECT id, user_id, tier_id, status
+         FROM payments
+         WHERE id = $1
+         FOR UPDATE`,
+        [payment.id],
+      );
+
+      if (lockedPayment.rowCount === 0) {
+        throw new Error("Payment record not found.");
+      }
+
+      const currentPayment = lockedPayment.rows[0];
+
+      if (
+        currentPayment.status !== "pending" &&
+        currentPayment.status !== "paid"
+      ) {
+        throw new Error("This payment cannot be activated.");
+      }
+
+      if (currentPayment.status === "pending") {
+        await client.query(
+          `UPDATE payments
+           SET status = 'paid',
+               paid_at = COALESCE(paid_at, NOW())
+           WHERE id = $1`,
+          [payment.id],
+        );
+      }
+
+      // Activate the tier associated with this payment.
+      await client.query(
+        `UPDATE profiles
+         SET tier_id = $2
+         WHERE id = $1`,
+        [payment.user_id, payment.tier_id],
+      );
+    });
+
+    // 5. Create the user's session only after verification.
+    req.session = {
+      userId: payment.user_id,
+      email: payment.email,
+    };
+
+    return res.redirect("/user-page");
+  }),
+);
+
+app.get(
   "/user-page",
   requireAuth,
+  requirePaidMembership,
   asyncRoute(async (req, res) => {
     const dashboard = await loadDashboard(req.session.userId);
     if (!dashboard) {
@@ -444,7 +639,9 @@ app.post(
           "Add your payout bank account in Settings before requesting a withdrawal.",
         );
       } else if (/insufficient balance/i.test(error.message)) {
-        const available = error.message.match(/insufficient balance:\s*([\d.]+)/i);
+        const available = error.message.match(
+          /insufficient balance:\s*([\d.]+)/i,
+        );
         setFlash(
           req,
           "error",
@@ -481,10 +678,10 @@ app.post(
     }
 
     try {
-      await query(
-        `UPDATE profiles SET username = $1 WHERE id = $2`,
-        [username, req.session.userId],
-      );
+      await query(`UPDATE profiles SET username = $1 WHERE id = $2`, [
+        username,
+        req.session.userId,
+      ]);
       setFlash(req, "success", "Username updated.");
     } catch (error) {
       if (error.code === "23505") {
@@ -508,10 +705,10 @@ app.post(
       .slice(0, 60);
 
     try {
-      await query(
-        `UPDATE profiles SET full_name = $1 WHERE id = $2`,
-        [displayName || null, req.session.userId],
-      );
+      await query(`UPDATE profiles SET full_name = $1 WHERE id = $2`, [
+        displayName || null,
+        req.session.userId,
+      ]);
       setFlash(req, "success", "Display name updated.");
     } catch (error) {
       console.error("Display name update failed:", error);
@@ -568,7 +765,11 @@ app.post(
     const accountName = String(req.body.accountName || "").trim();
 
     if (!bankName || !accountNumber || !accountName) {
-      setFlash(req, "error", "Fill in the bank name, account number and account name.");
+      setFlash(
+        req,
+        "error",
+        "Fill in the bank name, account number and account name.",
+      );
       return res.redirect("/user-page?tab=settings");
     }
 
@@ -650,7 +851,11 @@ app.post(
       );
     } catch (error) {
       console.error("Tier upgrade failed:", error);
-      setFlash(req, "error", "We could not start that upgrade. Please try again.");
+      setFlash(
+        req,
+        "error",
+        "We could not start that upgrade. Please try again.",
+      );
     }
 
     res.redirect("/user-page?tab=settings");
@@ -704,6 +909,37 @@ app.get("/healthz", async (req, res) => {
     console.error("Health check failed:", error.message);
     res.status(503).json({ status: "error", database: "unreachable" });
   }
+});
+
+app.get("/payment/pending", (req, res) => {
+  res.status(402).send(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>Payment Pending | White Core</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+      </head>
+
+      <body style="
+        background: #120b08;
+        color: #e1dcc9;
+        font-family: Arial, sans-serif;
+        text-align: center;
+        padding: 80px 20px;
+      ">
+        <h1>Payment Not Confirmed</h1>
+
+        <p>
+          We couldn't confirm your registration payment.
+          If you've already paid, please wait a moment and try again.
+        </p>
+
+        <a href="/login" style="color: #b88746;">
+          Return to Login
+        </a>
+      </body>
+    </html>
+  `);
 });
 
 app.use((req, res) => {
