@@ -2,8 +2,12 @@ const pages = document.querySelectorAll(".page");
 const nextBtn = document.querySelector(".next-btn");
 const payRegFeeBtn = document.querySelector(".payRegFee");
 const planCardLabel = document.querySelectorAll(".plan-card-label");
+const step1Inputs = document.querySelectorAll(".user-details-container input");
 
 nextBtn.addEventListener("click", () => {
+  for (const input of step1Inputs) {
+    if (!input.reportValidity()) return;
+  }
   pages.forEach((page) => {
     page.classList.remove("active");
   });
