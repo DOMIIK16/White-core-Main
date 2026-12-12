@@ -6,7 +6,7 @@ const step1Inputs = document.querySelectorAll(".user-details-container input");
 
 nextBtn.addEventListener("click", () => {
   for (const input of step1Inputs) {
-    if (!input.reportValidity()) return;
+    if (!input.reportValidity()) return; // Shows browser validation popup & stops
   }
   pages.forEach((page) => {
     page.classList.remove("active");
