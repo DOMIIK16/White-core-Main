@@ -279,7 +279,8 @@ body {
 }
 
 @media (max-width: 1000px) {
-  .user-details-container {
+  .user-details-container,
+  .select-tier-plan-container {
     width: 70%;
   }
   .form-section {
@@ -288,7 +289,8 @@ body {
 }
 
 @media (max-width: 400px) {
-  .user-details-container {
+  .user-details-container,
+  .select-tier-plan-container {
     width: 80%;
   }
   .change-of-action-container {
