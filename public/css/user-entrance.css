@@ -56,7 +56,7 @@ body {
 
 .user-details-parent-container,
 .select-tier-plan-content-container {
-  width: 60%;
+  width: 80%;
   display: flex;
   justify-content: center;
   align-items: center;
