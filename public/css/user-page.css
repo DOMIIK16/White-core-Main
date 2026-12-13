@@ -466,53 +466,6 @@ body {
 .personal-info-parent-container {
   display: flex;
   width: 90%;
-  justify-content: space-around;
-}
-
-.personal-info-content {
-  display: flex;
-  gap: 1.5rem;
-  width: 60%;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-.personal-info-row {
-  display: flex;
-  width: 95%;
-  justify-content: space-around;
-}
-.info-box {
-  width: 40%;
-  padding: 0 0 10px;
-  background-color: black;
-  border-radius: 20px;
-  border: 1px solid rgba(214, 194, 158, 0.25);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-.info-heading-container {
-  width: 80%;
-}
-.info-text-container {
-  width: 80%;
-}
-.info-heading {
-  color: #b8a98f;
-  font-family: "Cormorant Garamond", serif;
-  font-weight: bold;
-  margin: 10px;
-  text-align: center;
-}
-.info-text {
-  color: #e1dcc9;
-  margin: 10px;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .section-heading-container {
@@ -540,7 +493,8 @@ body {
   cursor: pointer;
 }
 
-.account-settings-content-container {
+.account-settings-content-container,
+.personal-info-content-container {
   width: 55%;
   display: flex;
   flex-direction: column;
@@ -548,10 +502,12 @@ body {
   border-radius: 20px;
 }
 
-.account-settings {
+.account-settings,
+.info-box {
   background-color: #000000;
 }
-.account-settings:hover {
+.account-settings:hover,
+.info-box:hover {
   cursor: pointer;
   background-color: #080808;
   transition: background-color 0.3s ease;
@@ -841,14 +797,7 @@ textarea:focus {
   .change-settings-parent-container {
     width: 80%;
   }
-  .personal-info-parent-container {
-    gap: 2rem;
-  }
-  .personal-info-parent-container {
-    flex-direction: column;
-    align-items: center;
-    gap: 2rem;
-  }
+
   .personal-info-content {
     width: 90%;
   }

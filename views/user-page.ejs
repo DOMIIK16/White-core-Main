@@ -291,25 +291,33 @@
   </section>
 
   <section class="settings-main page <%= tab === "settings" ? "active" : "" %>">
+
     <div class="settings-parent-container">
+
       <div class="settings-box">
         <div class="section-heading-container">
           <h1 class="section-heading-txt">Personal Information</h1>
         </div>
 
-        <div class="personal-info-parent-container">
-          <div class="personal-info-content">
-            <div class="personal-info-row">
-              <div class="info-box modify" data-action="username"">
-                <div class=" info-heading-container">
-                <p class=" info-heading">Username</p>
-              </div>
-            </div>
-            <div class="info-box modify" data-action="display-name"">
-              <div class=" info-heading-container">
-              <p class="info-heading">Alaiance</p>
-            </div>
+        <div class="personal-info-content-container">
+          <div class="info-box modify" data-action="username">
+            <p class="settings-text">Username</p>
           </div>
+
+          <div class="info-box modify " data-action="display-name">
+            <p class="settings-text">Alliance</p>
+          </div>
+        </div>
+
+      </div>
+
+
+
+
+
+      <div class="settings-box">
+        <div class="section-heading-container">
+          <h1 class="section-heading-txt">Tier Plan Information</h1>
         </div>
         <div class="personal-info-row">
           <div class="info-box">
@@ -317,52 +325,52 @@
             <p class="info-text"><%= currentUser.tier_name %></p>
           </div>
         </div>
+        <div class="tier-plan-parent-container">
+          <% if (currentUser.tier_slug === "tier2") { %>
+          <p class="tier-badge silver">♛</p>
+          <% } else { %>
+          <p class="tier-badge">★</p>
+          <div class="tier-upgrade-btn-container upgradeTier">
+            <p class="tier-upgrade-text">Upgrade</p>
+          </div>
+          <% } %>
+        </div>
       </div>
 
-      <div class="tier-plan-parent-container">
-        <% if (currentUser.tier_slug === "tier2") { %>
-        <p class="tier-badge silver">♛</p>
-        <% } else { %>
-        <p class="tier-badge">★</p>
-        <div class="tier-upgrade-btn-container upgradeTier">
-          <p class="tier-upgrade-text">Upgrade</p>
-        </div>
-        <% } %>
-      </div>
-    </div>
-    </div>
 
-    <div class="settings-box">
-      <div class="section-heading-container">
-        <h1 class="section-heading-txt">Account settings</h1>
-      </div>
-      <div class="account-settings-content-container">
-        <div class="account-settings change-password-container modify" data-action="password">
-          <p class="settings-text">Change Password</p>
-        </div>
-        <div class="account-settings update-withdrawal-account-container modify" data-action="payout-account">
-          <p class="settings-text">Update Withdrawal account</p>
-        </div>
-      </div>
-    </div>
 
-    <div class="settings-box">
-      <div class="section-heading-container">
-        <h1 class="section-heading-txt">Session</h1>
-      </div>
-      <div class="session-content-container">
-        <div class="session-setting-container">
-          <form action="/delete-account" method="post" onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
-            <button type="submit" class="session-setting-txt">Delete account</button>
-          </form>
+
+      <div class="settings-box">
+        <div class="section-heading-container">
+          <h1 class="section-heading-txt">Account settings</h1>
         </div>
-        <div class="session-setting-container">
-          <form action="/logout" method="post">
-            <button type="submit" class="session-setting-txt">Log out</button>
-          </form>
+        <div class="account-settings-content-container">
+          <div class="account-settings change-password-container modify" data-action="password">
+            <p class="settings-text">Change Password</p>
+          </div>
+          <div class="account-settings update-withdrawal-account-container modify" data-action="payout-account">
+            <p class="settings-text">Update Withdrawal account</p>
+          </div>
         </div>
       </div>
-    </div>
+
+      <div class="settings-box">
+        <div class="section-heading-container">
+          <h1 class="section-heading-txt">Session</h1>
+        </div>
+        <div class="session-content-container">
+          <div class="session-setting-container">
+            <form action="/delete-account" method="post" onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
+              <button type="submit" class="session-setting-txt">Delete account</button>
+            </form>
+          </div>
+          <div class="session-setting-container">
+            <form action="/logout" method="post">
+              <button type="submit" class="session-setting-txt">Log out</button>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
