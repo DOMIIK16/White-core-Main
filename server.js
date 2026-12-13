@@ -266,7 +266,9 @@ app.post(
       email: String(req.body.email || "")
         .trim()
         .toLowerCase(),
-      username: String(req.body.username || "").trim(),
+      username: String(req.body.username || "")
+        .trim()
+        .replace(/^./, (char) => char.toUpperCase()),
       referralCode: normaliseReferralCode(req.body.referralCode),
       tier: String(req.body.tier || "tier1").trim(),
     };
