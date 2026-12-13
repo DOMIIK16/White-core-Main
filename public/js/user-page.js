@@ -18,7 +18,9 @@ pageOptions.forEach((option) => {
     pages.forEach((page, index) => {
       page.classList.toggle("active", index === target);
     });
-    pageName.textContent = target === 1 ? "Settings" : "Dashboard";
+    if (pageName)
+      pageName.textContent = target === 1 ? "Settings" : "Dashboard";
+
     if (sidePane) {
       sidePane.classList.remove("drop-pressed");
     }
