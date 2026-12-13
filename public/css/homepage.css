@@ -42,6 +42,11 @@ body {
   align-items: center;
 }
 
+.user-actions-container {
+  display: flex;
+  gap: 1rem;
+}
+
 .white-core-heading {
   display: flex;
   justify-content: center;
@@ -115,6 +120,11 @@ body {
   margin: 0;
 }
 
+.get-started-btn-container {
+  display: flex;
+  gap: 1rem;
+}
+
 .get-started-btn {
   border: 1px solid rgba(214, 194, 158, 0.25);
   border-radius: 20px;
@@ -134,6 +144,33 @@ body {
 }
 
 .get-started-btn-txt {
+  margin: 0;
+  padding: 5px 8px;
+  font-size: clamp(14px, 1.25vw + 0.85rem, 16px);
+  font-family: "Cormorant Garamond", serif;
+  /* color: #b8a98f; */
+  font-weight: bold;
+}
+
+.login-btn {
+  border: 1px solid rgba(214, 194, 158, 0.25);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.5s ease;
+}
+
+.login-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.login-btn:active {
+  filter: brightness(0.6);
+}
+
+.login-btn-txt {
   margin: 0;
   padding: 5px 8px;
   font-size: clamp(14px, 1.25vw + 0.85rem, 16px);
@@ -246,11 +283,11 @@ body {
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 500px) {
   .section-heading-container {
     text-align: center;
   }
-  .top-get-started-btn {
+  .user-actions-container {
     display: none;
   }
 }
