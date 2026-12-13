@@ -534,7 +534,7 @@ body {
 }
 
 .tier-plan-container {
-  width: 55%;
+  width: 30%;
   display: flex;
   justify-content: center;
   border: 1px solid rgba(214, 194, 158, 0.25);
