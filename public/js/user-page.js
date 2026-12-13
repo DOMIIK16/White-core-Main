@@ -1,5 +1,6 @@
 const dropBtn = document.querySelector(".drop");
 const sidePane = document.querySelector(".side-pane");
+const pageName = document.querySelector(".page-name");
 
 if (dropBtn && sidePane) {
   dropBtn.addEventListener("click", () => {
@@ -17,7 +18,7 @@ pageOptions.forEach((option) => {
     pages.forEach((page, index) => {
       page.classList.toggle("active", index === target);
     });
-
+    pageName.textContent = target === 1 ? "Settings" : "Dashboard";
     if (sidePane) {
       sidePane.classList.remove("drop-pressed");
     }
@@ -88,24 +89,29 @@ async function copyFrom(sourceSelector, label) {
   }, 2000);
 }
 
-document.querySelectorAll(".more-options-container[data-action]").forEach((element) => {
-  element.addEventListener("click", () => {
-    switch (element.dataset.action) {
-      case "withdraw":
-        openAction(".withdraw");
-        break;
-      case "copy-link":
-        copyFrom(".refLink", element.querySelector(".copyLink") || element);
-        break;
-      case "copy-code":
-        copyFrom(".refCode", element.querySelector(".copyCode") || element);
-        break;
-      case "copy-invite":
-        copyFrom(".inviteContactsTxt", element.querySelector(".copyInviteTxtBtn") || element);
-        break;
-    }
+document
+  .querySelectorAll(".more-options-container[data-action]")
+  .forEach((element) => {
+    element.addEventListener("click", () => {
+      switch (element.dataset.action) {
+        case "withdraw":
+          openAction(".withdraw");
+          break;
+        case "copy-link":
+          copyFrom(".refLink", element.querySelector(".copyLink") || element);
+          break;
+        case "copy-code":
+          copyFrom(".refCode", element.querySelector(".copyCode") || element);
+          break;
+        case "copy-invite":
+          copyFrom(
+            ".inviteContactsTxt",
+            element.querySelector(".copyInviteTxtBtn") || element,
+          );
+          break;
+      }
+    });
   });
-});
 
 const actionMap = {
   username: ".change-username",
