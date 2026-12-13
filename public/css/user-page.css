@@ -564,8 +564,7 @@ body {
   border-bottom-left-radius: 20px;
   border-bottom-right-radius: 20px;
 }
-.change-password-container,
-.update-withdrawal-account-container {
+.change-password-container {
   border-bottom: 1px solid rgba(214, 194, 158, 0.25);
 }
 .settings-text {
