@@ -300,32 +300,26 @@
         </div>
 
         <div class="personal-info-content-container">
-          <div class="info-box modify" data-action="username">
+          <div class="info-box modify change-username-container" data-action="username">
             <p class="settings-text">Username</p>
           </div>
 
-          <div class="info-box modify " data-action="display-name">
+          <div class="info-box modify change-alliance-container" data-action="display-name">
             <p class="settings-text">Alliance</p>
           </div>
         </div>
 
       </div>
 
-
-
-
-
       <div class="settings-box">
         <div class="section-heading-container">
-          <h1 class="section-heading-txt">Tier Plan Information</h1>
+          <h1 class="section-heading-txt">Tier Plan</h1>
         </div>
-        <div class="personal-info-row">
-          <div class="info-box">
-            <p class="info-heading">Tier Plan</p>
-            <p class="info-text"><%= currentUser.tier_name %></p>
-          </div>
+
+        <div class="tier-plan-container">
+          <p class="settings-text"><%= currentUser.tier_name %></p>
         </div>
-        <div class="tier-plan-parent-container">
+        <div class="tier-plan-img-container">
           <% if (currentUser.tier_slug === "tier2") { %>
           <p class="tier-badge silver">♛</p>
           <% } else { %>
