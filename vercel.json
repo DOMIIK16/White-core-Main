@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express",
+  "regions": ["dub1"],
+  "functions": {
+    "server.js": {
+      "includeFiles": "views/**"
+    }
+  }
+}
