@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>White Core | Dashboard</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/user-page.css" />
+</head>
+
+<body>
+  <section class="header">
+    <div class="header-content-parent-container">
+      <div class="white-core-heading">
+        <img class="white-core-small-icon drop" src="/images/white-core-small-img.png" alt="White Core Logo" />
+        <h2 class="White-core-heading-text">White Core</h2>
+      </div>
+
+      <div class="header-actions">
+        <a class="header-nav-link" href="/leaderboard">Leaderboard</a>
+        <form class="header-logout-form" action="/logout" method="post">
+          <button type="submit" class="header-logout-btn">Log out</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div class="side-pane">
+    <div class="dashboard option" data-tab="dashboard">
+      <p class="option-txt">Dashboard</p>
+    </div>
+
+    <div class="quests option" data-tab="quests">
+      <p class="option-txt">Quests</p>
+    </div>
+
+    <div class="settings option" data-tab="settings">
+      <p class="option-txt">Settings</p>
+    </div>
+
+    <a class="leaderboard option" href="/leaderboard">
+      <p class="option-txt">Leaderboard</p>
+    </a>
+  </div>
+
+  <% if (locals.flash) { %>
+  <div class="flash flash-<%= flash.type %>" role="status">
+    <p class="flash-txt"><%= flash.message %></p>
+  </div>
+  <% } %>
+
+  <section class="dashboard-main page <%= tab === "dashboard" ? "active" : "" %>" data-page="dashboard">
+    <div class="dashboard-section">
+      <section class="first-section-content-parent">
+        <div class="personal-info-container">
+          <% if (currentUser.tier_slug === "tier2") { %>
+          <p class="tier-badge silver">♛</p>
+          <% } else { %>
+          <p class="tier-badge">★</p>
+          <% } %>
+
+          <article class="personal-info-text-container">
+            <h1 class="header-text"><%= currentUser.username %></h1>
+
+            <div class="league-text-container">
+              <p class="tier-label"><%= currentUser.tier_name %></p>
+            </div>
+
+            <p class="ref-points-to-go-texts">
+              You can earn <%= commissionPercent %>% of your referral's registration fee.
+            </p>
+          </article>
+        </div>
+
+        <div class="box-container">
+          <div class="box">
+            <div class="box-content-container">
+              <div class="box-heading-container">
+                <p class="box-heading-texts">Total earnings</p>
+              </div>
+
+              <div class="bal-image-container">
+                <div class="box-sample-image-contanier">
+                  <img src="/images/earnings-icon.png" class="box-sample-image" alt="" />
+                </div>
+
+                <p class="numerical-digits"><%= stats.total_earned %></p>
+              </div>
+              <div class="more-options-container" data-action="withdraw">
+                <p class="more-options-txt">Withdraw</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="box-content-container">
+              <div class="box-heading-container">
+                <p class="box-heading-texts">Referral Count</p>
+              </div>
+
+              <div class="referral-container-image">
+                <div class="box-sample-image-contanier">
+                  <img src="/images/referral-count-icon.png" class="box-sample-image" alt="" />
+                </div>
+
+                <p class="numerical-digits"><%= stats.referral_count %></p>
+              </div>
+              <div class="referral-table-btn">
+                <a class="more-options-txt" href="#referral-table-section">View referrals</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="referral-options-container">
+        <div class="box">
+          <div class="referral-options-container-content">
+            <div class="box-heading-container">
+              <p class="box-heading-texts">Referral link</p>
+            </div>
+
+            <div class="referral-method-txt-container">
+              <p class="referral-method-txt refLink"><%= referralLink %></p>
+            </div>
+
+            <div class="more-options-container" data-action="copy-link">
+              <p class="more-options-txt copyLink">Copy</p>
+            </div>
+          </div>
+        </div>
+        <div class="box">
+          <div class="referral-options-container-content">
+            <div class="box-heading-container">
+              <p class="box-heading-texts">Referral Code</p>
+            </div>
+
+            <div class="referral-method-txt-container">
+              <p class="referral-method-txt refCode"><%= currentUser.referral_code %></p>
+            </div>
+
+            <div class="more-options-container" data-action="copy-code">
+              <p class="more-options-txt copyCode">Copy</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="referral-options-container-content">
+            <div class="box-heading-container">
+              <p class="box-heading-texts">Invite Contacts</p>
+            </div>
+
+            <div class="referral-method-txt-container">
+              <p class="referral-method-txt inviteContactsTxt">Join me at White Core, referral code: <%= currentUser.referral_code %></p>
+            </div>
+
+            <div class="more-options-container" data-action="copy-invite">
+              <p class="more-options-txt copyInviteTxtBtn">Copy</p>
+            </div>
+
+            <div class="share-buttons">
+              <button type="button" class="share-btn" data-share="whatsapp">WhatsApp</button>
+              <button type="button" class="share-btn" data-share="x">X</button>
+              <button type="button" class="share-btn" data-share="telegram">Telegram</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="engagement-grid">
+        <div class="engagement-card quest-teaser">
+          <div class="engagement-card-head">
+            <p class="box-heading-texts">Quests &amp; streak</p>
+            <span class="xp-pill"><%= quests.xp %> XP</span>
+          </div>
+
+          <div class="streak-row">
+            <p class="streak-number"><%= quests.currentStreak %></p>
+            <div>
+              <p class="sub-txt"><%= quests.currentStreak === 1 ? "day" : "days" %> streak</p>
+              <p class="sub-txt">Level <%= quests.level %> · <%= quests.levelTitle %></p>
+            </div>
+          </div>
+
+          <div class="level-track">
+            <div class="level-fill" style="width: <%= quests.levelPercent %>%"></div>
+          </div>
+
+          <p class="sub-txt">
+            <%= quests.claimedCount %> of <%= quests.totalMissions %> missions claimed<% if (!quests.maxed) { %> · next level at <%= quests.nextXp %> XP<% } %>
+          </p>
+
+          <div class="engagement-actions">
+            <% if (quests.checkedToday) { %>
+            <span class="quest-btn ghost is-disabled">Checked in today</span>
+            <% } else { %>
+            <form action="/quests/check-in" method="post">
+              <button type="submit" class="quest-btn">Check in +<%= quests.dailyXp %> XP</button>
+            </form>
+            <% } %>
+            <button type="button" class="quest-btn ghost" data-tab-link="quests">View quests</button>
+          </div>
+        </div>
+
+        <div class="engagement-card leaderboard-teaser">
+          <div class="engagement-card-head">
+            <p class="box-heading-texts">Leaderboard</p>
+            <a class="mini-board-link" href="/leaderboard">View all</a>
+          </div>
+
+          <div class="mini-board">
+            <% if (miniLeaderboard.length > 0) { %>
+            <% miniLeaderboard.forEach((player) => { %>
+            <div class="mini-board-row <%= player.username === currentUser.username ? 'is-you' : '' %>">
+              <p class="mini-rank"><%= player.rank %></p>
+              <p class="mini-name">
+                <%= player.username %><% if (player.tier_slug === "tier2") { %> <span class="mini-tier">♛</span><% } %>
+              </p>
+              <p class="mini-earn">₦<%= player.earnings %></p>
+            </div>
+            <% }) %>
+            <% } else { %>
+            <p class="sub-txt">No rankings yet.</p>
+            <% } %>
+          </div>
+        </div>
+      </section>
+
+      <section class="referral-table-section" id="referral-table-section">
+        <div class="referral-table-container">
+          <h1 class="section-heading-txt referral-table-heading">This table shows your number of referrals</h1>
+          <p class="micro-heading-txt">
+            Referral count:
+            <span class="numerical-digits" style="font-size: clamp(11px, 0.8vw + 0.6rem, 13px);"><%= stats.referral_count %></span>
+          </p>
+
+          <% if (referrals.length > 0) { %>
+          <div class="referral-table">
+            <table>
+              <thead class="ref-table-headings">
+                <tr>
+                  <th class="sub-txt">Username</th>
+                  <th class="sub-txt">Tier plan</th>
+                  <th class="sub-txt">Status</th>
+                  <th class="sub-txt">Commission</th>
+                </tr>
+              </thead>
+              <tbody class="referral-table-contents">
+                <% referrals.forEach((referral) => { %>
+                <tr class="data-row">
+                  <td class="sub-txt"><%= referral.username %></td>
+                  <td class="sub-txt"><%= referral.tier_name || "—" %></td>
+                  <td class="sub-txt"><%= referral.status %></td>
+                  <td class="sub-txt"><%= Number(referral.commission_amount || 0).toFixed(2) %></td>
+                </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <% } else { %>
+          <p class="box-heading-texts">No referrals yet. Share your link and start earning.</p>
+          <% } %>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="quests-main page <%= tab === "quests" ? "active" : "" %>" data-page="quests">
+    <div class="quests-parent-container">
+      <div class="quests-hero">
+        <div class="quest-level-card">
+          <p class="micro-heading-txt">LEVEL <%= quests.level %></p>
+          <h1 class="level-title"><%= quests.levelTitle %></h1>
+          <p class="numerical-digits"><%= quests.xp %> XP</p>
+          <div class="level-track">
+            <div class="level-fill" style="width: <%= quests.levelPercent %>%"></div>
+          </div>
+          <% if (quests.maxed) { %>
+          <p class="sub-txt">Maximum level reached — you are a Legend.</p>
+          <% } else { %>
+          <p class="sub-txt"><%= quests.nextXp - quests.xp %> XP to the next level</p>
+          <% } %>
+        </div>
+
+        <div class="streak-card">
+          <div class="streak-copy">
+            <p class="micro-heading-txt">DAILY STREAK</p>
+            <p class="streak-big">
+              <%= quests.currentStreak %><span class="streak-unit"><%= quests.currentStreak === 1 ? "day" : "days" %></span>
+            </p>
+            <p class="sub-txt">
+              Longest streak: <%= quests.longestStreak %> days · <%= quests.totalCheckIns %> check-ins
+            </p>
+          </div>
+
+          <% if (quests.checkedToday) { %>
+          <span class="quest-btn ghost is-disabled">Checked in today</span>
+          <% } else { %>
+          <form action="/quests/check-in" method="post">
+            <button type="submit" class="quest-btn">Check in <span class="quest-btn-xp">+<%= quests.dailyXp %> XP</span></button>
+          </form>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="quests-section">
+        <div class="quests-section-head">
+          <h1 class="section-heading-txt">Missions</h1>
+          <p class="micro-heading-txt"><%= quests.claimedCount %>/<%= quests.totalMissions %> claimed</p>
+        </div>
+
+        <div class="mission-grid">
+          <% quests.missions.forEach((mission) => { %>
+          <article class="mission-card <%= mission.claimed ? 'is-claimed' : (mission.complete ? 'is-complete' : '') %>">
+            <div class="mission-head">
+              <p class="mission-title"><%= mission.title %></p>
+              <span class="mission-xp">+<%= mission.xp_reward %> XP</span>
+            </div>
+
+            <p class="mission-desc"><%= mission.description %></p>
+
+            <div class="mission-meta">
+              <span class="mission-cadence"><%= mission.cadenceLabel %></span>
+              <% if (mission.claimed) { %>
+              <span class="mission-status claimed">Claimed</span>
+              <% } else if (mission.complete) { %>
+              <span class="mission-status ready">Ready</span>
+              <% } else { %>
+              <span class="mission-status"><%= mission.progress %>/<%= mission.goal %></span>
+              <% } %>
+            </div>
+
+            <div class="mission-track">
+              <div class="mission-fill" style="width: <%= mission.percent %>%"></div>
+            </div>
+
+            <div class="mission-action">
+              <% if (mission.claimed) { %>
+              <span class="quest-btn ghost is-disabled">Claimed</span>
+              <% } else if (mission.complete) { %>
+              <form action="/quests/claim" method="post">
+                <input type="hidden" name="code" value="<%= mission.code %>" />
+                <button type="submit" class="quest-btn">Claim +<%= mission.xp_reward %> XP</button>
+              </form>
+              <% } else { %>
+              <span class="mission-hint"><%= mission.progress %> of <%= mission.goal %> complete</span>
+              <% } %>
+            </div>
+          </article>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="quests-section">
+        <div class="quests-section-head">
+          <h1 class="section-heading-txt">Badges</h1>
+          <p class="micro-heading-txt"><%= quests.badges.filter((badge) => badge.earned).length %>/<%= quests.badges.length %> earned</p>
+        </div>
+
+        <div class="badge-grid">
+          <% quests.badges.forEach((badge) => { %>
+          <article class="badge-card <%= badge.earned ? 'earned' : 'locked' %>">
+            <p class="badge-icon"><%= badge.icon %></p>
+            <div class="badge-copy">
+              <p class="badge-name"><%= badge.name %></p>
+              <p class="sub-txt"><%= badge.description %></p>
+            </div>
+            <p class="badge-state"><%= badge.earned ? "Earned" : "Locked" %></p>
+          </article>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="action-container">
+    <p class="exit-btn">X</p>
+
+    <div class="action-content-container withdraw">
+      <h1 class="section-heading-txt">Ready for a pay check?</h1>
+      <p class="micro-heading-txt">
+        Available bal:
+        <span class="numerical-digits" style="font-size: clamp(11px, 0.8vw + 0.6rem, 13px);"><%= stats.available_balance %></span>
+      </p>
+      <form action="/withdraw" class="action-input-form" method="post">
+        <input type="number" name="amount" class="action-input" placeholder="Amount" step="0.01" min="<%= withdrawalMinRaw %>" required />
+
+        <button type="submit" class="submit-details-btn">
+          <p class="submit-btn-txt">Submit</p>
+        </button>
+      </form>
+      <p class="sub-txt">
+        Withdrawal threshold:
+        <span class="numerical-digits" style="font-size: clamp(11px, 0.8vw + 0.6rem, 13px);"><%= withdrawalMin %></span>.
+      </p>
+    </div>
+
+    <div class="action-content-container change-username">
+      <h1 class="section-heading-txt">Change Username</h1>
+      <form action="/settings/username" class="action-input-form" method="post">
+        <input type="text" name="username" class="action-input" value="<%= currentUser.username %>" maxlength="20" required />
+
+        <button type="submit" class="submit-details-btn">
+          <p class="submit-btn-txt">Submit</p>
+        </button>
+      </form>
+      <p class="sub-txt">
+        Username rules: 3–20 letters, numbers or underscores.
+      </p>
+    </div>
+
+    <div class="action-content-container change-display">
+      <h1 class="section-heading-txt">Change Display Name</h1>
+      <form action="/settings/display-name" class="action-input-form" method="post">
+        <input type="text" name="displayName" class="action-input" value="<%= currentUser.full_name || currentUser.username %>" maxlength="60" />
+
+        <button type="submit" class="submit-details-btn">
+          <p class="submit-btn-txt">Submit</p>
+        </button>
+      </form>
+    </div>
+
+    <div class="action-content-container change-password">
+      <h1 class="section-heading-txt">Change Password</h1>
+      <form action="/settings/password" class="action-input-form" method="post">
+        <input type="password" name="currentPassword" class="action-input" placeholder="Current password" autocomplete="current-password" required />
+        <input type="password" name="newPassword" class="action-input" placeholder="New password" autocomplete="new-password" minlength="8" required />
+
+        <button type="submit" class="submit-details-btn">
+          <p class="submit-btn-txt">Submit</p>
+        </button>
+      </form>
+    </div>
+
+    <div class="action-content-container update-withdrawal-account">
+      <h1 class="section-heading-txt">Update withdrawal account</h1>
+      <form action="/settings/payout-account" class="action-input-form update-withdrawal-account-form" method="post">
+        <input type="password" name="currentPassword" class="action-input update-withdrawal-account-input" placeholder="Current password" autocomplete="current-password" required />
+        <input type="text" name="accountNumber" class="action-input update-withdrawal-account-input" placeholder="Account Number" value="<%= currentUser.payout_account_number || '' %>" required />
+        <input type="text" name="accountName" class="action-input update-withdrawal-account-input" placeholder="Account Name" value="<%= currentUser.payout_account_name || '' %>" required />
+        <input type="text" name="bankName" class="action-input update-withdrawal-account-input" placeholder="Bank Name" value="<%= currentUser.payout_bank_name || '' %>" required />
+        <button type="submit" class="submit-details-btn">
+          <p class="submit-btn-txt">Submit</p>
+        </button>
+      </form>
+    </div>
+
+    <div class="action-content-container upgrade-tier-plan">
+      <h1 class="section-heading-txt">Upgrade tier plan</h1>
+      <p class="micro-heading-txt">
+        Current tier:
+        <span class="numerical-digits" style="font-size: clamp(11px, 0.8vw + 0.6rem, 13px);"><%= currentUser.tier_name %></span>
+      </p>
+
+      <% if (locals.nextTier) { %>
+      <div class="tier-upgrade-container">
+        <div class="tier-upgrade-price-container">
+          <p class="tier-upgrade-price-txt"><%= Number(nextTier.registration_fee).toFixed(2) %></p>
+        </div>
+        <form action="/upgrade-tier" method="post">
+          <button type="submit" class="submit-details-btn tier-upgrade-payment-btn">
+            <p class="tier-payment-btn-txt">Request upgrade</p>
+          </button>
+        </form>
+      </div>
+
+      <p class="sub-txt">
+        Available tier:
+        <span class="numerical-digits" style="font-size: clamp(11px, 0.8vw + 0.6rem, 13px);"><%= nextTier.name %></span>.
+      </p>
+      <% } else { %>
+      <p class="sub-txt">You are on the highest tier.</p>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="settings-main page <%= tab === "settings" ? "active" : "" %>" data-page="settings">
+    <div class="settings-parent-container">
+      <div class="settings-box">
+        <div class="section-heading-container">
+          <h1 class="section-heading-txt">Personal Information</h1>
+        </div>
+
+        <div class="personal-info-parent-container">
+          <div class="personal-info-content">
+            <div class="personal-info-row">
+              <div class="info-box">
+                <div class="info-heading-container">
+                  <p class="info-heading">Username</p>
+                </div>
+                <div class="info-text-container">
+                  <p class="info-text"><%= currentUser.username %></p>
+                </div>
+                <div class="change-container modify" data-action="username">
+                  <p class="change-text">Change</p>
+                </div>
+              </div>
+              <div class="info-box">
+                <div class="info-heading-container">
+                  <p class="info-heading">Display name</p>
+                </div>
+                <div class="info-text-container">
+                  <p class="info-text"><%= currentUser.full_name || "Not set" %></p>
+                </div>
+                <div class="change-container-personal-information modify" data-action="display-name">
+                  <p class="change-text">Change</p>
+                </div>
+              </div>
+            </div>
+            <div class="personal-info-row">
+              <div class="info-box">
+                <p class="info-heading">Tier Plan</p>
+                <p class="info-text"><%= currentUser.tier_name %></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tier-plan-parent-container">
+            <% if (currentUser.tier_slug === "tier2") { %>
+            <p class="tier-badge silver">♛</p>
+            <% } else { %>
+            <p class="tier-badge">★</p>
+            <div class="tier-upgrade-btn-container upgradeTier">
+              <p class="tier-upgrade-text">Upgrade</p>
+            </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-box">
+        <div class="section-heading-container">
+          <h1 class="section-heading-txt">Account settings</h1>
+        </div>
+        <div class="account-settings-content-container">
+          <div class="account-settings change-password-container modify" data-action="password">
+            <p class="settings-text">Change Password</p>
+          </div>
+          <div class="account-settings update-withdrawal-account-container modify" data-action="payout-account">
+            <p class="settings-text">Update Withdrawal account</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-box">
+        <div class="section-heading-container">
+          <h1 class="section-heading-txt">Session</h1>
+        </div>
+        <div class="session-content-container">
+          <div class="session-setting-container">
+            <form action="/delete-account" method="post" onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
+              <button type="submit" class="session-setting-txt">Delete account</button>
+            </form>
+          </div>
+          <div class="session-setting-container">
+            <form action="/logout" method="post">
+              <button type="submit" class="session-setting-txt">Log out</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="/js/user-page.js"></script>
+</body>
+
+</html>

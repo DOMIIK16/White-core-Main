@@ -1,0 +1,25 @@
+{
+  "name": "white-core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "White Core referral platform",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --env-file=.env server.js",
+    "check": "node --check server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cookie-session": "^2.1.1",
+    "ejs": "^7.0.2",
+    "express": "^4.22.3",
+    "pg": "^8.23.1"
+  }
+}

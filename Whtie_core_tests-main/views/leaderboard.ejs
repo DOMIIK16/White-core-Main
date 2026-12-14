@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>White Core | Leaderboard</title>
+  <meta name="description" content="See the top White Core referrers, this month's climbers and where you rank." />
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/leaderboard.css" />
+</head>
+
+<body>
+  <section class="header">
+    <div class="header-content-parent-container">
+      <a class="white-core-heading" href="/">
+        <img class="white-core-small-icon" src="/images/white-core-small-img.png" alt="White Core Logo" />
+        <h2 class="White-core-heading-text">White Core</h2>
+      </a>
+
+      <div class="board-nav">
+        <a class="board-nav-link" href="/">Home</a>
+        <% if (signedIn) { %>
+        <a class="board-nav-link" href="/user-page">Dashboard</a>
+        <% } else { %>
+        <a class="board-nav-link board-nav-cta" href="/register">Get Started</a>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <main class="board-main">
+    <section class="board-hero">
+      <p class="micro-heading-txt">THE STANDINGS</p>
+      <h1 class="board-title">Leaderboard</h1>
+      <p class="board-subtitle">
+        Referrers ranked by confirmed commissions<% if (range === "month") { %> and referrals activated this month<% } %>.
+        Climb the board, earn your badges and make your name known.
+      </p>
+
+      <div class="range-toggle" role="tablist" aria-label="Leaderboard range">
+        <a class="range-btn <%= range === 'all' ? 'active' : '' %>" href="/leaderboard?range=all" role="tab" aria-selected="<%= range === 'all' %>">All time</a>
+        <a class="range-btn <%= range === 'month' ? 'active' : '' %>" href="/leaderboard?range=month" role="tab" aria-selected="<%= range === 'month' %>">This month</a>
+      </div>
+    </section>
+
+    <% if (rows.length > 0) { %>
+    <section class="podium" aria-label="Top three">
+      <% [rows[1], rows[0], rows[2]].filter(Boolean).forEach((player) => { %>
+      <article class="podium-card place-<%= player.rank %>">
+        <div class="podium-avatar">
+          <% if (player.avatar_url) { %>
+          <img src="<%= player.avatar_url %>" alt="" />
+          <% } else { %>
+          <%= player.username.slice(0, 1).toUpperCase() %>
+          <% } %>
+        </div>
+        <p class="podium-rank">#<%= player.rank %></p>
+        <p class="podium-name"><%= player.username %><% if (player.username === myUsername) { %> <span class="you-tag">you</span><% } %></p>
+        <p class="podium-tier"><%= player.tier_slug === "tier2" ? "♛" : "★" %> <%= player.tier_name %></p>
+        <p class="podium-earnings"><span class="naira">₦</span><%= player.earnings %></p>
+        <p class="podium-refs"><%= player.referral_count %> active referral<%= player.referral_count === 1 ? "" : "s" %></p>
+        <% if (range === "month" && player.movement !== null) { %>
+        <p class="podium-move">
+          <% if (player.movement > 0) { %>▲ <%= player.movement %> vs all-time
+          <% } else if (player.movement < 0) { %>▼ <%= Math.abs(player.movement) %> vs all-time
+          <% } else { %>● level with all-time<% } %>
+        </p>
+        <% } %>
+      </article>
+      <% }) %>
+    </section>
+
+    <div class="board-layout">
+      <section class="board-table-card">
+        <div class="board-table-head">
+          <h2 class="section-heading-txt">Full ranking</h2>
+          <p class="micro-heading-txt"><%= totalPlayers %> player<%= totalPlayers === 1 ? "" : "s" %> registered</p>
+        </div>
+
+        <div class="board-table-scroll">
+          <table class="board-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Player</th>
+                <th>Tier</th>
+                <th>Active referrals</th>
+                <th><%= range === "month" ? "Earned this month" : "Total earned" %></th>
+                <% if (range === "month") { %><th>Form</th><% } %>
+              </tr>
+            </thead>
+            <tbody>
+              <% rows.forEach((player) => { %>
+              <tr class="<%= player.username === myUsername ? 'is-you' : '' %>">
+                <td class="rank-cell">
+                  <span class="rank-badge rank-<%= player.rank %>"><%= player.rank %></span>
+                </td>
+                <td class="player-cell">
+                  <span class="player-avatar"><%= player.username.slice(0, 1).toUpperCase() %></span>
+                  <span class="player-name"><%= player.username %></span>
+                  <% if (player.username === myUsername) { %><span class="you-tag">you</span><% } %>
+                </td>
+                <td><span class="tier-pill <%= player.tier_slug === 'tier2' ? 'silver' : '' %>"><%= player.tier_slug === "tier2" ? "♛" : "★" %> <%= player.tier_name %></span></td>
+                <td class="num-cell"><%= player.referral_count %></td>
+                <td class="earn-cell"><span class="naira">₦</span><%= player.earnings %></td>
+                <% if (range === "month") { %>
+                <td class="move-cell">
+                  <% if (player.movement === null) { %>
+                  <span class="move flat">new</span>
+                  <% } else if (player.movement > 0) { %>
+                  <span class="move up">↑ <%= player.movement %></span>
+                  <% } else if (player.movement < 0) { %>
+                  <span class="move down">↓ <%= Math.abs(player.movement) %></span>
+                  <% } else { %>
+                  <span class="move flat">—</span>
+                  <% } %>
+                </td>
+                <% } %>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="board-note">
+          <% if (range === "month") { %>
+          This month counts commissions confirmed since the 1st plus referrals activated since the 1st.
+          "Form" compares your monthly place with your all-time place.
+          <% } else { %>
+          All-time earnings count confirmed referral commissions and refunds. Only active referrals are counted.
+          <% } %>
+        </p>
+      </section>
+
+      <aside class="board-side">
+        <% if (signedIn) { %>
+        <section class="your-card">
+          <p class="micro-heading-txt">YOUR STANDING</p>
+          <div class="your-rank-row">
+            <p class="your-rank">#<%= viewer.rank %></p>
+            <div>
+              <p class="your-name"><%= viewer.username %></p>
+              <p class="sub-txt"><%= viewer.tier_slug === "tier2" ? "♛" : "★" %> <%= viewer.tier_name %></p>
+            </div>
+          </div>
+
+          <div class="your-stats">
+            <div class="your-stat">
+              <p class="your-stat-label">Total earned</p>
+              <p class="your-stat-value"><span class="naira">₦</span><%= viewerEarnings %></p>
+            </div>
+            <div class="your-stat">
+              <p class="your-stat-label">Available</p>
+              <p class="your-stat-value"><span class="naira">₦</span><%= viewerAvailable %></p>
+            </div>
+            <div class="your-stat">
+              <p class="your-stat-label">Active referrals</p>
+              <p class="your-stat-value"><%= viewer.referral_count %></p>
+            </div>
+          </div>
+
+          <a class="your-cta" href="/user-page?tab=quests">Open your quests</a>
+        </section>
+        <% } else { %>
+        <section class="your-card join-card">
+          <p class="micro-heading-txt">YOUR NAME HERE</p>
+          <p class="join-title">Think you can top the board?</p>
+          <p class="sub-txt">
+            Create an account, share your link and earn commission on every confirmed registration.
+            Quests, streaks and badges help you climb faster.
+          </p>
+          <a class="your-cta" href="/register">Start earning</a>
+        </section>
+        <% } %>
+
+        <section class="how-card">
+          <p class="micro-heading-txt">HOW IT WORKS</p>
+          <ul class="how-list">
+            <li>Share your referral link with friends.</li>
+            <li>They register and pay their registration fee.</li>
+            <li>Once the payment is confirmed, your commission lands and you climb the board.</li>
+          </ul>
+          <a class="how-link" href="/user-page?tab=quests">View quests &amp; badges →</a>
+        </section>
+      </aside>
+    </div>
+    <% } else { %>
+    <section class="board-empty">
+      <p class="section-heading-txt">No rankings yet</p>
+      <p class="sub-txt">The board fills up as soon as the first referral commission is confirmed.</p>
+      <a class="your-cta" href="/register">Be the first</a>
+    </section>
+    <% } %>
+  </main>
+
+  <footer class="board-footer">
+    <p class="sub-txt">White Core · Your Network. Your Growth.</p>
+  </footer>
+</body>
+
+</html>
