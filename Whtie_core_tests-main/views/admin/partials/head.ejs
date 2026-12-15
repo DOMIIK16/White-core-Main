@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %> · White Core Admin</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="/admin">
+        <img src="/images/white-core-small-img.png" alt="White Core" />
+        <span class="admin-brand-text">
+          <span class="admin-brand-name">White Core</span>
+          <span class="admin-brand-sub">Admin console</span>
+        </span>
+      </a>
+
+      <nav class="admin-nav" aria-label="Admin">
+        <p class="admin-nav-label">Operations</p>
+        <a class="admin-nav-link <%= section === 'dashboard' ? 'is-active' : '' %>" href="/admin">Overview</a>
+        <a class="admin-nav-link <%= section === 'payments' ? 'is-active' : '' %>" href="/admin/payments?status=pending">Payments</a>
+        <a class="admin-nav-link <%= section === 'withdrawals' ? 'is-active' : '' %>" href="/admin/withdrawals?status=open">Withdrawals</a>
+
+        <p class="admin-nav-label">People</p>
+        <a class="admin-nav-link <%= section === 'users' ? 'is-active' : '' %>" href="/admin/users">Users</a>
+        <a class="admin-nav-link <%= section === 'alliances' ? 'is-active' : '' %>" href="/admin/alliances">Teams</a>
+
+        <p class="admin-nav-label">Site</p>
+        <a class="admin-nav-link <%= section === 'tiers' ? 'is-active' : '' %>" href="/admin/tiers">Tier plans</a>
+        <a class="admin-nav-link <%= section === 'site' ? 'is-active' : '' %>" href="/admin/site">Site settings</a>
+        <a class="admin-nav-link <%= section === 'audit' ? 'is-active' : '' %>" href="/admin/audit">Audit log</a>
+      </nav>
+
+      <div class="admin-sidebar-foot">
+        <p class="admin-who"><%= adminEmail %></p>
+        <a href="/" target="_blank" rel="noopener">View site ↗</a>
+        <form action="/admin-logout" method="post">
+          <button type="submit" class="admin-signout">Sign out</button>
+        </form>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <% if (defaultCredentials) { %>
+      <div class="admin-warning">
+        <strong>Using the default admin credentials.</strong>
+        Set <span class="admin-mono">ADMIN_EMAIL</span> and
+        <span class="admin-mono">ADMIN_PASSWORD</span> in the hosting environment
+        before this console is promoted to production.
+      </div>
+      <% } %>
+
+      <% if (flash) { %>
+      <div class="admin-flash admin-flash-<%= flash.type %>" role="status"><%= flash.message %></div>
+      <% } %>

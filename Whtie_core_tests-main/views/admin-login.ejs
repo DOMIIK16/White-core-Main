@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin sign in · White Core</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+
+<body class="admin-login-body">
+  <main class="admin-login-card">
+    <div class="admin-login-brand">
+      <img src="/images/white-core-small-img.png" alt="White Core" />
+      <h1 class="admin-login-title">Operator console</h1>
+      <p class="admin-login-sub">White Core admin</p>
+    </div>
+
+    <% if (error) { %>
+    <p class="admin-login-error"><%= error %></p>
+    <% } %>
+
+    <form class="admin-form" action="/admin-login" method="post" autocomplete="off">
+      <input type="hidden" name="next" value="<%= next %>" />
+
+      <div class="admin-field">
+        <label for="admin-email">Admin email</label>
+        <input class="admin-input" id="admin-email" type="email" name="email" value="<%= email %>" required autofocus />
+      </div>
+
+      <div class="admin-field">
+        <label for="admin-password">Password</label>
+        <input class="admin-input" id="admin-password" type="password" name="password" required autocomplete="current-password" />
+      </div>
+
+      <button type="submit" class="admin-btn">Sign in to console</button>
+    </form>
+
+    <div class="admin-login-lock">
+      <strong>Restricted area.</strong> Sign-in attempts are rate limited and
+      recorded in the audit log. Use a unique, long password in production.
+    </div>
+
+    <p class="admin-login-foot"><a href="/">← Back to White Core</a></p>
+  </main>
+</body>
+
+</html>

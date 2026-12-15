@@ -1,0 +1,103 @@
+<%- include("partials/head", { title: "Payments" }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">Money in</p>
+    <h1 class="admin-title">Payments</h1>
+    <p class="admin-subtitle">
+      Confirming a payment marks it paid, applies the chosen tier and activates the referrer's
+      commission. Cancelling a pending row leaves the account on its current tier.
+    </p>
+  </div>
+</header>
+
+<div class="admin-tabs" role="tablist">
+  <% [["pending", "Pending"], ["paid", "Paid"], ["failed", "Failed"], ["all", "All"]].forEach(([value, label]) => { %>
+  <a class="admin-tab <%= status === value ? 'is-active' : '' %>" href="/admin/payments?status=<%= value %>"><%= label %></a>
+  <% }) %>
+</div>
+
+<section class="admin-card">
+  <div class="admin-card-head">
+    <div>
+      <h2 class="admin-card-title"><%= total %> payment<%= total === 1 ? "" : "s" %></h2>
+      <p class="admin-card-note">Page <%= page %> of <%= pages %></p>
+    </div>
+
+    <form class="admin-actions" action="/admin/payments" method="get">
+      <input type="hidden" name="status" value="<%= status %>" />
+      <input class="admin-input" style="width: 220px;" type="search" name="q" value="<%= q %>" placeholder="Username or email" />
+      <button type="submit" class="admin-btn-ghost admin-btn-sm">Search</button>
+    </form>
+  </div>
+
+  <% if (payments.length) { %>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Purpose</th>
+          <th>Plan</th>
+          <th class="num">Amount</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% payments.forEach((payment) => { %>
+        <tr>
+          <td>
+            <a href="/admin/users/<%= payment.user_id %>">@<%= payment.username %></a>
+            <p class="admin-muted admin-small"><%= payment.email %></p>
+          </td>
+          <td class="admin-small"><%= payment.purpose === "tier_upgrade" ? "Tier upgrade" : "Registration" %></td>
+          <td class="admin-small"><%= payment.tier_name || "—" %></td>
+          <td class="num">₦<%= money(payment.amount) %></td>
+          <td>
+            <span class="admin-badge admin-badge-<%= payment.status %>"><%= payment.status %></span>
+            <% if (payment.paid_at) { %>
+            <p class="admin-muted admin-small"><%= fmt(payment.paid_at) %></p>
+            <% } %>
+          </td>
+          <td class="admin-small admin-nowrap"><%= fmt(payment.created_at) %></td>
+          <td>
+            <div class="admin-actions">
+              <% if (payment.status === "pending") { %>
+              <form action="/admin/payments/<%= payment.id %>/confirm" method="post" data-confirm="Confirm ₦<%= money(payment.amount) %> for @<%= payment.username %>?">
+                <input type="hidden" name="redirect" value="/admin/payments?status=<%= status %>&q=<%= encodeURIComponent(q) %>&page=<%= page %>" />
+                <button type="submit" class="admin-btn admin-btn-sm">Confirm</button>
+              </form>
+              <form action="/admin/payments/<%= payment.id %>/cancel" method="post" data-confirm="Cancel this pending payment? The user stays on their current tier.">
+                <input type="hidden" name="redirect" value="/admin/payments?status=<%= status %>&q=<%= encodeURIComponent(q) %>&page=<%= page %>" />
+                <button type="submit" class="admin-btn-danger admin-btn-sm">Cancel</button>
+              </form>
+              <% } else { %>
+              <a class="admin-btn-ghost admin-btn-sm" href="/admin/users/<%= payment.user_id %>">Open user</a>
+              <% } %>
+            </div>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="admin-pagination">
+    <span>Showing page <%= page %> of <%= pages %> · <%= total %> total</span>
+    <span class="admin-actions">
+      <% if (page > 1) { %>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/payments?status=<%= status %>&q=<%= encodeURIComponent(q) %>&page=<%= page - 1 %>">← Previous</a>
+      <% } %>
+      <% if (page < pages) { %>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/payments?status=<%= status %>&q=<%= encodeURIComponent(q) %>&page=<%= page + 1 %>">Next →</a>
+      <% } %>
+    </span>
+  </div>
+  <% } else { %>
+  <p class="admin-empty">No payments match this filter.</p>
+  <% } %>
+</section>
+
+<%- include("partials/foot") %>

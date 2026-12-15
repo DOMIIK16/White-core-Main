@@ -1,0 +1,93 @@
+<%- include("partials/head", { title: "Users" }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">People</p>
+    <h1 class="admin-title">Users</h1>
+    <p class="admin-subtitle">
+      Search every account, open a full profile, edit details, adjust balances, reset
+      passwords or suspend access.
+    </p>
+  </div>
+</header>
+
+<section class="admin-card">
+  <div class="admin-card-head">
+    <div>
+      <h2 class="admin-card-title"><%= total %> user<%= total === 1 ? "" : "s" %></h2>
+      <p class="admin-card-note">Page <%= page %> of <%= pages %></p>
+    </div>
+
+    <form class="admin-actions" action="/admin/users" method="get">
+      <input class="admin-input" style="width: 220px;" type="search" name="q" value="<%= q %>" placeholder="Username, email or code" />
+      <select class="admin-select" style="width: 140px;" name="tier">
+        <option value="">All tiers</option>
+        <% tiers.forEach((plan) => { %>
+        <option value="<%= plan.slug %>" <%= tier === plan.slug ? "selected" : "" %>><%= plan.name %></option>
+        <% }) %>
+      </select>
+      <select class="admin-select" style="width: 140px;" name="state">
+        <option value="all" <%= state === "all" ? "selected" : "" %>>All status</option>
+        <option value="active" <%= state === "active" ? "selected" : "" %>>Active</option>
+        <option value="suspended" <%= state === "suspended" ? "selected" : "" %>>Suspended</option>
+      </select>
+      <button type="submit" class="admin-btn-ghost admin-btn-sm">Filter</button>
+    </form>
+  </div>
+
+  <% if (users.length) { %>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Tier</th>
+          <th class="num">Available</th>
+          <th class="num">Earned</th>
+          <th class="num">Referrals</th>
+          <th>Team</th>
+          <th>Joined</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% users.forEach((user) => { %>
+        <tr>
+          <td>
+            <a href="/admin/users/<%= user.id %>">@<%= user.username %></a>
+            <p class="admin-muted admin-small"><%= user.email %></p>
+          </td>
+          <td>
+            <span class="admin-badge <%= user.tier_slug === 'tier2' ? 'admin-badge-silver' : '' %>"><%= user.tier_name %></span>
+          </td>
+          <td class="num">₦<%= money(user.available_balance) %></td>
+          <td class="num">₦<%= money(user.total_earned) %></td>
+          <td class="num"><%= user.referral_count %></td>
+          <td class="admin-small"><%= user.alliance_name || "—" %></td>
+          <td class="admin-small admin-nowrap"><%= fmt(user.created_at) %></td>
+          <td>
+            <span class="admin-badge <%= user.suspended_at ? 'admin-badge-suspended' : 'admin-badge-active' %>"><%= user.suspended_at ? "Suspended" : "Active" %></span>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="admin-pagination">
+    <span>Showing page <%= page %> of <%= pages %> · <%= total %> total</span>
+    <span class="admin-actions">
+      <% if (page > 1) { %>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/users?q=<%= encodeURIComponent(q) %>&tier=<%= encodeURIComponent(tier) %>&state=<%= state %>&page=<%= page - 1 %>">← Previous</a>
+      <% } %>
+      <% if (page < pages) { %>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/users?q=<%= encodeURIComponent(q) %>&tier=<%= encodeURIComponent(tier) %>&state=<%= state %>&page=<%= page + 1 %>">Next →</a>
+      <% } %>
+    </span>
+  </div>
+  <% } else { %>
+  <p class="admin-empty">No users match this filter.</p>
+  <% } %>
+</section>
+
+<%- include("partials/foot") %>

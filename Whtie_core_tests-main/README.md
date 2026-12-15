@@ -9,11 +9,17 @@ Referral platform built with Express, EJS and Supabase (Postgres + Auth), deploy
 
 | Path | Purpose |
 | --- | --- |
-| `server.js` | Express app and all routes. Exports the app for Vercel and listens on `PORT` for local development. |
+| `server.js` | Express app and public/user routes. Exports the app for Vercel and listens on `PORT` for local development. |
+| `routes/admin.js` | Admin console router (`/admin-login`, `/admin/**`). Uses a separate signed cookie. |
 | `lib/db.js` | Postgres pool (`DATABASE_URL`) and transaction helper. |
-| `lib/supabase.js` | Supabase Auth calls (create user, sign in, change password, delete user). |
+| `lib/supabase.js` | Supabase Auth calls (create user, sign in, change password, recovery, revoke sessions, delete user). |
+| `lib/admin.js` | Admin credentials, session guard, flash messages and audit logging. |
+| `lib/settings.js` | Editable site settings, caching and withdrawal minimum. |
+| `lib/notify.js` | Telegram and Resend email alerts for operators. |
+| `lib/rate-limit.js` | In-memory fixed-window rate limiter and client IP helper. |
 | `db/engagement.sql` | Idempotent SQL for leaderboard helpers, missions, XP, streaks and badges. |
-| `views/` | EJS templates. |
+| `db/admin-alliances.sql` | Idempotent SQL for the admin audit log, site settings, suspensions, alliances and team leaderboards. |
+| `views/` | EJS templates (public pages plus `views/admin/`). |
 | `public/` | CSS, JS, images and video. Vercel serves this folder from its CDN. |
 | `vercel.json` | Tells Vercel to include the EJS `views` folder in the function bundle. |
 
@@ -21,15 +27,19 @@ Referral platform built with Express, EJS and Supabase (Postgres + Auth), deploy
 
 The Supabase project already contains the production schema. The app uses:
 
-- `profiles` – one row per user, created automatically by the `handle_new_user` trigger on `auth.users`.
+- `profiles` – one row per user, created automatically by the `handle_new_user` trigger on `auth.users`. Also holds suspension state, `alliance_id` and `session_version`.
 - `profile_stats` (view) – available balance, total earned, pending withdrawals, active referral count.
-- `tier_plans` – `tier1` = Member (60% commission, 100 registration fee) and `tier2` = Silver (70%, 200).
+- `tier_plans` – `tier1` = Member (60% commission, ₦3,000 fee) and `tier2` = Silver (70%, ₦6,000). Editable in the admin console.
 - `referrals` – created by the trigger when a registration includes a valid referral code.
 - `payments` – registration and tier-upgrade payments.
 - `transactions` and `withdrawals` – balances and payout requests.
 - `leaderboard` (view) – all-time rank, active referrals and confirmed commissions.
 - `monthly_leaderboard` (view) – monthly rank based on commissions and referrals activated this month.
 - `missions`, `user_missions` and `check_ins` – quest definitions, per-user mission state and daily streaks.
+- `alliances` – one team per user (`profiles.alliance_id`), invite code, owner and description.
+- `alliance_leaderboard` / `alliance_monthly_leaderboard` (views) – team totals across members.
+- `admin_audit_log` – who did what, when, with IP and JSON details.
+- `site_settings` – JSON key/value store for the announcement, hero copy, support contacts, registration state, withdrawal minimum and alert credentials.
 
 Credentials live in Supabase Auth (`auth.users`); the app never stores passwords in its own tables.
 
@@ -44,9 +54,16 @@ Copy `.env.example` to `.env` for local development. In Vercel, add the same var
 | `SUPABASE_URL` | yes | `https://<project-ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | yes | Supabase **publishable** key. |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | Supabase **secret** key. Server-side only – never expose it to the browser. |
-| `SESSION_SECRET` | yes on Vercel | Long random string used to sign the session cookie. |
+| `SESSION_SECRET` | yes on Vercel | Long random string used to sign the session cookies. |
+| `ADMIN_EMAIL` | no | Admin console login. Defaults to `admin@whitecore.com`. |
+| `ADMIN_PASSWORD` | no | Admin console password. Set a long unique value in production. |
 | `APP_URL` | no | Canonical site URL used in referral links. Defaults to the request host. |
-| `WITHDRAWAL_MIN` | no | Minimum withdrawal amount. Defaults to `4000`. |
+| `WITHDRAWAL_MIN` | no | Fallback minimum withdrawal amount. Defaults to `4000`; the admin **Site settings** page overrides it. |
+| `TELEGRAM_BOT_TOKEN` | no | Telegram bot token for operator alerts. Can also be stored from the admin console. |
+| `TELEGRAM_CHAT_ID` | no | Telegram chat that receives alerts. |
+| `ALERT_EMAIL` | no | Recipient for email alerts. |
+| `RESEND_API_KEY` | no | Resend API key for email alerts. |
+| `ALERT_FROM` | no | Verified Resend sender, e.g. `White Core <alerts@yourdomain.com>`. |
 
 > **Important:** use the pooler host (`aws-0-eu-west-1.pooler.supabase.com:6543`) rather than the direct
 > `db.<project-ref>.supabase.co` host. Direct connections are IPv6-only and do not work reliably from
@@ -132,41 +149,69 @@ Notes:
   pins the Express preset and the `dub1` function region.
 - `.env` is excluded from deployments through `.vercelignore`; use the dashboard for production values.
 
+## Admin console
+
+Apply the admin/alliance schema once per database (it is idempotent):
+
+```bash
+psql "$DATABASE_URL" -f db/admin-alliances.sql
+```
+
+Open `/admin-login` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. If those
+variables are not set the console falls back to:
+
+- Email: `admin@whitecore.com`
+- Password: `Whitecore@4321?`
+
+The sidebar links to:
+
+- **Overview** – pending money in/out, users, referrals, teams, 7-day sign-ups, alert status and recent audit entries.
+- **Payments** – search and confirm pending payments (applies the tier and referrer commission) or cancel them.
+- **Withdrawals** – approve, mark paid or reject a request; rejecting releases the held amount.
+- **Users** – search/filter, edit profile and payout details, adjust balance, reset password, email a recovery link, suspend/restore or delete an account.
+- **Teams** – rename a team, change its owner, remove members, view invite codes or delete it.
+- **Tier plans** – edit plan names, fees, commission rates, sort order and active state.
+- **Site settings** – announcement banner, homepage hero, support contacts, registration open/closed, withdrawal minimum and alert credentials.
+- **Audit log** – every operator action with actor, entity, details, IP and timestamp.
+
+Admin authentication uses a separate signed `wc_admin` cookie. Operator sign-in is rate limited, compared in constant time and recorded in the audit log. New payment, withdrawal and upgrade events send Telegram/Resend alerts when those channels are configured.
+
 ## Payments and withdrawals
 
-There is no payment gateway in this project. Payments are recorded as `pending` and must be confirmed
-by an operator in the Supabase SQL editor:
+There is no payment gateway in this project. Payments are recorded as `pending` and are confirmed by an operator in **Admin → Payments**:
+
+- Confirming sets `paid_at`, applies the chosen tier, activates a pending referral and credits the referrer's commission.
+- Cancelling leaves the account on its current tier and marks the payment failed.
+
+The SQL fallback is still available:
 
 ```sql
 -- Confirm a registration or tier-upgrade payment.
--- This activates a pending referral, credits the referrer's commission and
--- moves the user to the paid tier.
 select public.confirm_payment('<payment-id>');
-```
-
-Find pending payments with:
-
-```sql
-select id, user_id, purpose, tier_id, amount, created_at
-from public.payments
-where status = 'pending'
-order by created_at;
 ```
 
 A database trigger (`on_payment_paid_update` / `on_payment_paid_insert` → `public.apply_paid_payment()`)
 also applies this logic whenever a payment row reaches `paid`, including edits made directly in the
-table editor. It sets `paid_at`, applies the tier, activates the referral and inserts the referrer's
-`referral_commission` transaction (once per referral). `confirm_payment` remains the canonical
-operator action and is safe alongside the trigger.
+table editor. `confirm_payment` remains the canonical operator action and is safe alongside the trigger.
 
 Withdrawal requests call `public.request_withdrawal(...)` using the payout account saved in Settings.
-Process them with:
+Process them from **Admin → Withdrawals**, or with SQL:
 
 ```sql
 select public.set_withdrawal_status('<withdrawal-id>', 'paid');    -- or approved / rejected / cancelled
 ```
 
-The `WITHDRAWAL_MIN` environment variable controls the minimum request amount shown in the dashboard.
+The admin **Site settings → Withdrawal minimum** value controls the dashboard threshold and falls back
+to the `WITHDRAWAL_MIN` environment variable when unset.
+
+## Password reset
+
+- `/forgot-password` sends a Supabase recovery email. The response never reveals whether an address exists.
+- `/reset-password` reads the recovery token from the URL fragment and updates the password through the Supabase API.
+- The dashboard **Settings → Security** box can email a fresh link or sign the account out of every device.
+- Changing a password, an admin reset or "sign out all devices" bumps `profiles.session_version` and deletes the user's Supabase auth sessions, so other signed cookies stop working on their next request.
+
+Configure Supabase **Authentication → Email/SMTP** before relying on reset emails in production.
 
 ## Leaderboard, quests and streaks
 
@@ -210,15 +255,31 @@ To change mission rewards or add a mission, edit `public.missions`. Supported `m
 `checkin`, `share`, `payout_details`, `active_referrals`, `active_referrals_month` and `tier_silver`.
 Supported cadences are `once`, `daily` and `monthly`.
 
+## Teams (alliances)
+
+- Public board at `/alliances` with **All time** and **This month** views. Every team has a page at `/alliances/<id>`.
+- One team per user. Create or join from **Dashboard → Team**; joining needs the 8-character invite code.
+- Team totals sum members' active referrals and confirmed commissions; the monthly board resets on the 1st (Lagos time) and shows rank movement against all-time.
+- Owners can regenerate the invite code. Leaving as the owner transfers ownership to the earliest member; leaving as the last member deletes the team.
+- Admins can rename a team, transfer ownership, remove a member or delete the team from **Admin → Teams**.
+
 ## Security notes
 
 - The Supabase **secret** key is used only on the server. The publishable key is used for password sign-in.
 - Passwords are hashed and managed by Supabase Auth; they are never written to the application tables.
 - Sessions are signed HTTP-only cookies (`SameSite=Lax`, `Secure` on Vercel), not in-memory sessions,
-  so they survive serverless cold starts and multiple function instances.
+  so they survive serverless cold starts and multiple function instances. `profiles.session_version`
+  invalidates old cookies after a password change or global sign-out.
+- The admin console uses a **separate** `wc_admin` cookie so an operator can stay signed in without
+  affecting a user session in the same browser. Admin credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+  and are compared in constant time. Change the defaults before promoting the console to production.
+- Every state-changing request checks `Origin`/`Referer` against the request host and `APP_URL`.
+  Security headers (`nosniff`, `DENY`, strict referrer policy, HSTS on Vercel) are set globally.
+- Login, registration, password reset, withdrawal and admin sign-in are rate limited.
+- Suspended accounts are blocked at login and on every authenticated request.
 - Registration uses the Supabase admin API with `email_confirm: true`, so there is no email verification
   step. Add an email confirmation flow before opening sign-ups to the public if you need verified emails.
-- There is no password-reset email flow. The login page points users to the feedback page.
+- Password reset uses Supabase recovery emails; configure SMTP/email templates in Supabase.
 - The previous UI contained "change PIN" screens, but the database has no PIN column and the withdrawal
   function does not use one, so those screens were removed.
-- Consider adding rate limiting or a CAPTCHA in front of `/register` and `/login` before a large launch.
+- Consider adding a CAPTCHA in front of `/register` and `/login` before a large launch.

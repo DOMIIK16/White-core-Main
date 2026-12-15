@@ -16,9 +16,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/feedback-page.css" />
+  <link rel="stylesheet" href="/css/site-chrome.css" />
 </head>
 
 <body>
+  <%- include("partials/announcement") %>
   <section class="header">
     <div class="header-content-parent-container">
       <div class="white-core-heading">
@@ -44,6 +46,17 @@
             <p class="feedback-btn-txt">Send</p>
           </button>
         </form>
+
+        <% if (locals.site && site.support) { %>
+        <div class="change-of-action-container" style="margin-top: 18px; text-align: center;">
+          <% if (site.support.email) { %>
+          <p class="change-of-action-txt">Email: <a class="change-of-action-link" href="mailto:<%= site.support.email %>"><%= site.support.email %></a></p>
+          <% } %>
+          <% if (site.support.whatsapp) { %>
+          <p class="change-of-action-txt">WhatsApp: <span class="change-of-action-link"><%= site.support.whatsapp %></span></p>
+          <% } %>
+        </div>
+        <% } %>
       </div>
     </div>
   </section>

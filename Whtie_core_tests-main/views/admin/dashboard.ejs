@@ -1,0 +1,241 @@
+<%- include("partials/head", { title: "Overview" }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">Operations overview</p>
+    <h1 class="admin-title">Today at White Core</h1>
+    <p class="admin-subtitle">
+      Confirm money in, release money out, and keep an eye on growth. Every action here is
+      written to the audit log.
+    </p>
+  </div>
+  <div class="admin-head-actions">
+    <a class="admin-btn" href="/admin/payments?status=pending">Review payments</a>
+    <a class="admin-btn-ghost" href="/admin/withdrawals?status=open">Review withdrawals</a>
+  </div>
+</header>
+
+<section class="admin-grid admin-grid-kpi">
+  <article class="kpi <%= stats.pending_count > 0 ? 'is-alert' : '' %>">
+    <p class="kpi-label">Pending payments</p>
+    <p class="kpi-value"><%= stats.pending_count %></p>
+    <p class="kpi-sub">₦<%= money(stats.pending_value) %> waiting for confirmation</p>
+  </article>
+
+  <article class="kpi <%= stats.open_count > 0 ? 'is-alert' : '' %>">
+    <p class="kpi-label">Open withdrawals</p>
+    <p class="kpi-value"><%= stats.open_count %></p>
+    <p class="kpi-sub">₦<%= money(stats.open_value) %> pending or approved</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Registered users</p>
+    <p class="kpi-value"><%= stats.users %></p>
+    <p class="kpi-sub"><%= stats.suspended %> suspended</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Active referrals</p>
+    <p class="kpi-value"><%= stats.active_referrals %></p>
+    <p class="kpi-sub"><%= stats.pending_referrals %> still pending payment</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Commissions earned</p>
+    <p class="kpi-value">₦<%= money(stats.commissions) %></p>
+    <p class="kpi-sub">Confirmed referral commissions</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Withdrawals paid</p>
+    <p class="kpi-value">₦<%= money(stats.paid_out) %></p>
+    <p class="kpi-sub">All-time settled payouts</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Teams</p>
+    <p class="kpi-value"><%= stats.teams %></p>
+    <p class="kpi-sub">Alliances on the team board</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Operator alerts</p>
+    <p class="kpi-value" style="font-size: 24px;">
+      <%= alerts.telegram || alerts.email ? "On" : "Off" %>
+    </p>
+    <p class="kpi-sub">
+      <%= alerts.telegram ? "Telegram" : "No Telegram" %> ·
+      <%= alerts.email ? "Email" : "No email" %>
+    </p>
+  </article>
+</section>
+
+<div class="admin-grid admin-grid-2" style="margin-top: 18px;">
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Sign-ups · last 7 days</h2>
+        <p class="admin-card-note">New profiles created each day (Lagos time).</p>
+      </div>
+    </div>
+
+    <div class="admin-bar-chart">
+      <% signups.forEach((day) => { %>
+      <div class="admin-bar">
+        <span class="admin-bar-value"><%= day.count %></span>
+        <div class="admin-bar-fill" style="height: <%= Math.max(3, Math.round((day.count / signupMax) * 82)) %>%"></div>
+        <span class="admin-bar-label"><%= day.label %></span>
+      </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Alert channels</h2>
+        <p class="admin-card-note">New payments and withdrawals can notify you instantly.</p>
+      </div>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/site">Configure</a>
+    </div>
+
+    <div class="admin-list">
+      <div class="admin-list-row">
+        <div class="admin-list-row-main">
+          <p class="admin-list-row-title">Telegram</p>
+          <p class="admin-list-row-meta"><%= alerts.chatId ? `Chat ${alerts.chatId}` : "Bot token and chat id required" %></p>
+        </div>
+        <div class="admin-list-row-side">
+          <span class="admin-badge <%= alerts.telegram ? 'admin-badge-active' : 'admin-badge-failed' %>"><%= alerts.telegram ? "Ready" : "Off" %></span>
+        </div>
+      </div>
+      <div class="admin-list-row">
+        <div class="admin-list-row-main">
+          <p class="admin-list-row-title">Email</p>
+          <p class="admin-list-row-meta"><%= alerts.alertEmail || "Resend API key and alert email required" %></p>
+        </div>
+        <div class="admin-list-row-side">
+          <span class="admin-badge <%= alerts.email ? 'admin-badge-active' : 'admin-badge-failed' %>"><%= alerts.email ? "Ready" : "Off" %></span>
+        </div>
+      </div>
+      <div class="admin-list-row">
+        <div class="admin-list-row-main">
+          <p class="admin-list-row-title">Test delivery</p>
+          <p class="admin-list-row-meta">Send a message through every configured channel.</p>
+        </div>
+        <div class="admin-list-row-side">
+          <form action="/admin/alerts/test" method="post">
+            <button type="submit" class="admin-btn-ghost admin-btn-sm">Send test</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="admin-grid admin-grid-2" style="margin-top: 18px;">
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Recent payments</h2>
+        <p class="admin-card-note">Pending rows can be confirmed right here.</p>
+      </div>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/payments?status=all">All payments</a>
+    </div>
+
+    <% if (recentPayments.length) { %>
+    <div class="admin-table-wrap">
+      <table class="admin-table" style="min-width: 560px;">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Plan</th>
+            <th class="num">Amount</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% recentPayments.forEach((payment) => { %>
+          <tr>
+            <td>
+              <a href="/admin/users/<%= payment.user_id %>">@<%= payment.username %></a>
+              <p class="admin-muted admin-small"><%= fmt(payment.created_at) %></p>
+            </td>
+            <td class="admin-small"><%= payment.tier_name || "—" %><br /><span class="admin-muted"><%= payment.purpose %></span></td>
+            <td class="num">₦<%= money(payment.amount) %></td>
+            <td><span class="admin-badge admin-badge-<%= payment.status %>"><%= payment.status %></span></td>
+            <td>
+              <% if (payment.status === "pending") { %>
+              <form action="/admin/payments/<%= payment.id %>/confirm" method="post" data-confirm="Confirm this payment and apply the tier?">
+                <input type="hidden" name="redirect" value="/admin" />
+                <button type="submit" class="admin-btn admin-btn-sm">Confirm</button>
+              </form>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } else { %>
+    <p class="admin-empty">No payments yet.</p>
+    <% } %>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Recent withdrawals</h2>
+        <p class="admin-card-note">Release approved payouts from the withdrawal queue.</p>
+      </div>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/withdrawals?status=open">Open queue</a>
+    </div>
+
+    <% if (recentWithdrawals.length) { %>
+    <div class="admin-list">
+      <% recentWithdrawals.forEach((withdrawal) => { %>
+      <div class="admin-list-row">
+        <div class="admin-list-row-main">
+          <p class="admin-list-row-title"><a href="/admin/users/<%= withdrawal.user_id %>">@<%= withdrawal.username %></a> · ₦<%= money(withdrawal.amount) %></p>
+          <p class="admin-list-row-meta"><%= withdrawal.bank_name %> · <%= fmt(withdrawal.requested_at) %></p>
+        </div>
+        <div class="admin-list-row-side">
+          <span class="admin-badge admin-badge-<%= withdrawal.status %>"><%= withdrawal.status %></span>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <% } else { %>
+    <p class="admin-empty">No withdrawal requests yet.</p>
+    <% } %>
+  </section>
+</div>
+
+<section class="admin-card" style="margin-top: 18px;">
+  <div class="admin-card-head">
+    <div>
+      <h2 class="admin-card-title">Latest operator actions</h2>
+      <p class="admin-card-note">Who confirmed or changed what, and when.</p>
+    </div>
+    <a class="admin-btn-ghost admin-btn-sm" href="/admin/audit">Full audit log</a>
+  </div>
+
+  <% if (recentAudit.length) { %>
+  <div class="admin-list">
+    <% recentAudit.forEach((entry) => { %>
+    <div class="admin-list-row">
+      <div class="admin-list-row-main">
+        <p class="admin-list-row-title"><span class="admin-mono"><%= entry.action %></span></p>
+        <p class="admin-list-row-meta"><%= entry.actor_email %> · <%= entry.entity_type || "site" %><%= entry.entity_id ? ` · ${entry.entity_id}` : "" %></p>
+      </div>
+      <div class="admin-list-row-side"><%= fmt(entry.created_at) %></div>
+    </div>
+    <% }) %>
+  </div>
+  <% } else { %>
+  <p class="admin-empty">No admin actions recorded yet.</p>
+  <% } %>
+</section>
+
+<%- include("partials/foot") %>

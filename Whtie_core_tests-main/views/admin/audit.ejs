@@ -1,0 +1,77 @@
+<%- include("partials/head", { title: "Audit log" }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">Accountability</p>
+    <h1 class="admin-title">Audit log</h1>
+    <p class="admin-subtitle">
+      Every admin sign-in, payment confirmation, withdrawal decision, balance change and site
+      edit is recorded here with the actor, IP and timestamp.
+    </p>
+  </div>
+</header>
+
+<section class="admin-card">
+  <div class="admin-card-head">
+    <div>
+      <h2 class="admin-card-title"><%= total %> entr<%= total === 1 ? "y" : "ies" %></h2>
+      <p class="admin-card-note">Page <%= page %> of <%= pages %></p>
+    </div>
+
+    <form class="admin-actions" action="/admin/audit" method="get">
+      <input class="admin-input" style="width: 220px;" type="search" name="q" value="<%= q %>" placeholder="Actor, entity or details" />
+      <input class="admin-input" style="width: 170px;" type="search" name="action" value="<%= action %>" placeholder="Action prefix" />
+      <button type="submit" class="admin-btn-ghost admin-btn-sm">Filter</button>
+    </form>
+  </div>
+
+  <% if (entries.length) { %>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Entity</th>
+          <th>Details</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% entries.forEach((entry) => { %>
+        <tr>
+          <td class="admin-small admin-nowrap"><%= fmt(entry.created_at) %></td>
+          <td class="admin-small"><%= entry.actor_email %></td>
+          <td><span class="admin-mono"><%= entry.action %></span></td>
+          <td class="admin-small">
+            <%= entry.entity_type || "—" %>
+            <% if (entry.entity_id) { %>
+            <p class="admin-muted admin-mono" style="font-size: 10px;"><%= entry.entity_id %></p>
+            <% } %>
+          </td>
+          <td class="admin-small" style="max-width: 360px; overflow-wrap: anywhere;"><%= JSON.stringify(entry.details) %></td>
+          <td class="admin-small admin-mono"><%= entry.ip || "—" %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="admin-pagination">
+    <span>Showing page <%= page %> of <%= pages %> · <%= total %> total</span>
+    <span class="admin-actions">
+      <% if (page > 1) { %>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/audit?q=<%= encodeURIComponent(q) %>&action=<%= encodeURIComponent(action) %>&page=<%= page - 1 %>">← Previous</a>
+      <% } %>
+      <% if (page < pages) { %>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/audit?q=<%= encodeURIComponent(q) %>&action=<%= encodeURIComponent(action) %>&page=<%= page + 1 %>">Next →</a>
+      <% } %>
+    </span>
+  </div>
+  <% } else { %>
+  <p class="admin-empty">No audit entries match this filter.</p>
+  <% } %>
+</section>
+
+<%- include("partials/foot") %>

@@ -1,0 +1,426 @@
+<%- include("partials/head", { title: `@${profile.username}` }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow"><a href="/admin/users">← All users</a></p>
+    <h1 class="admin-title">@<%= profile.username %></h1>
+    <p class="admin-subtitle">
+      <%= profile.email %> · joined <%= fmt(profile.created_at) %>
+      <% if (profile.alliance_name) { %> · team <a href="/admin/alliances/<%= profile.alliance_id %>"><%= profile.alliance_name %></a><% } %>
+    </p>
+  </div>
+  <div class="admin-head-actions">
+    <span class="admin-badge <%= profile.tier_slug === 'tier2' ? 'admin-badge-silver' : '' %>"><%= profile.tier_name %> · <%= Math.round(Number(profile.commission_rate) * 100) %>%</span>
+    <span class="admin-badge <%= profile.suspended_at ? 'admin-badge-suspended' : 'admin-badge-active' %>"><%= profile.suspended_at ? "Suspended" : "Active" %></span>
+  </div>
+</header>
+
+<section class="admin-grid admin-grid-kpi">
+  <article class="kpi">
+    <p class="kpi-label">Available balance</p>
+    <p class="kpi-value" style="font-size: 27px;">₦<%= money(profile.available_balance) %></p>
+    <p class="kpi-sub">₦<%= money(profile.pending_withdrawals) %> held for withdrawals</p>
+  </article>
+  <article class="kpi">
+    <p class="kpi-label">Total earned</p>
+    <p class="kpi-value" style="font-size: 27px;">₦<%= money(profile.total_earned) %></p>
+    <p class="kpi-sub">Confirmed commissions</p>
+  </article>
+  <article class="kpi">
+    <p class="kpi-label">Active referrals</p>
+    <p class="kpi-value"><%= profile.referral_count %></p>
+    <p class="kpi-sub">Code <span class="admin-mono"><%= profile.referral_code %></span></p>
+  </article>
+  <article class="kpi">
+    <p class="kpi-label">Quest XP</p>
+    <p class="kpi-value"><%= profile.xp %></p>
+    <p class="kpi-sub"><%= checkins.total %> check-ins · <%= checkins.longest %>-day best streak</p>
+  </article>
+</section>
+
+<div class="admin-detail-grid" style="margin-top: 18px;">
+  <div class="admin-detail">
+    <p class="admin-detail-label">Referred by</p>
+    <p class="admin-detail-value"><%= profile.referred_by_username ? `@${profile.referred_by_username}` : "Direct sign-up" %></p>
+  </div>
+  <div class="admin-detail">
+    <p class="admin-detail-label">Last sign-in</p>
+    <p class="admin-detail-value"><%= authUser?.last_sign_in_at ? fmt(authUser.last_sign_in_at) : "—" %></p>
+  </div>
+  <div class="admin-detail">
+    <p class="admin-detail-label">Email confirmed</p>
+    <p class="admin-detail-value"><%= authUser?.email_confirmed_at ? fmt(authUser.email_confirmed_at) : "—" %></p>
+  </div>
+</div>
+
+<% if (profile.suspended_at) { %>
+<div class="admin-warning" style="margin-top: 18px;">
+  <strong>Suspended since <%= fmt(profile.suspended_at) %>.</strong>
+  <%= profile.suspension_reason || "No reason recorded." %>
+</div>
+<% } %>
+
+<div class="admin-split" style="margin-top: 18px;">
+  <div class="admin-grid">
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Profile &amp; payout details</h2>
+          <p class="admin-card-note">Changes are logged in the audit trail.</p>
+        </div>
+      </div>
+
+      <form class="admin-form" action="/admin/users/<%= profile.id %>/profile" method="post">
+        <div class="admin-grid admin-grid-2">
+          <div class="admin-field">
+            <label for="username">Username</label>
+            <input class="admin-input" id="username" name="username" value="<%= profile.username %>" maxlength="20" required />
+          </div>
+          <div class="admin-field">
+            <label for="fullName">Display name</label>
+            <input class="admin-input" id="fullName" name="fullName" value="<%= profile.full_name || "" %>" maxlength="80" />
+          </div>
+          <div class="admin-field">
+            <label for="email">Email</label>
+            <input class="admin-input" id="email" type="email" name="email" value="<%= profile.email || "" %>" required />
+          </div>
+          <div class="admin-field">
+            <label for="phone">Phone</label>
+            <input class="admin-input" id="phone" name="phone" value="<%= profile.phone || "" %>" maxlength="40" />
+          </div>
+        </div>
+
+        <div class="admin-field">
+          <label for="tierId">Tier plan</label>
+          <select class="admin-select" id="tierId" name="tierId" required>
+            <% tiers.forEach((plan) => { %>
+            <option value="<%= plan.id %>" <%= Number(profile.tier_id) === Number(plan.id) ? "selected" : "" %>><%= plan.name %> (<%= plan.slug %>)</option>
+            <% }) %>
+          </select>
+          <p class="admin-hint">Changing the tier here does not create a payment; use it only for corrections.</p>
+        </div>
+
+        <div class="admin-divider"></div>
+        <p class="admin-section-title">Payout account</p>
+
+        <div class="admin-grid admin-grid-2">
+          <div class="admin-field">
+            <label for="bankName">Bank name</label>
+            <input class="admin-input" id="bankName" name="bankName" value="<%= profile.payout_bank_name || "" %>" maxlength="80" />
+          </div>
+          <div class="admin-field">
+            <label for="accountNumber">Account number</label>
+            <input class="admin-input" id="accountNumber" name="accountNumber" value="<%= profile.payout_account_number || "" %>" maxlength="40" />
+          </div>
+        </div>
+        <div class="admin-field">
+          <label for="accountName">Account name</label>
+          <input class="admin-input" id="accountName" name="accountName" value="<%= profile.payout_account_name || "" %>" maxlength="80" />
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn">Save profile</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Balance adjustment</h2>
+          <p class="admin-card-note">Use for corrections only. Credits and debits appear as adjustment transactions.</p>
+        </div>
+      </div>
+
+      <form class="admin-form" action="/admin/users/<%= profile.id %>/balance" method="post" data-confirm="Apply this balance adjustment?">
+        <div class="admin-grid admin-grid-2">
+          <div class="admin-field">
+            <label for="direction">Direction</label>
+            <select class="admin-select" id="direction" name="direction">
+              <option value="credit">Credit (add money)</option>
+              <option value="debit">Debit (remove money)</option>
+            </select>
+          </div>
+          <div class="admin-field">
+            <label for="amount">Amount (NGN)</label>
+            <input class="admin-input" id="amount" type="number" name="amount" min="1" step="0.01" required />
+          </div>
+        </div>
+        <div class="admin-field">
+          <label for="reason">Reason</label>
+          <input class="admin-input" id="reason" name="reason" maxlength="140" placeholder="e.g. manual bonus, correction" required />
+        </div>
+        <p class="admin-hint">Debits cannot take the available balance below zero.</p>
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn">Apply adjustment</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Security</h2>
+          <p class="admin-card-note">Reset the password or send the user a recovery link.</p>
+        </div>
+      </div>
+
+      <form class="admin-form" action="/admin/users/<%= profile.id %>/password" method="post" data-confirm="Reset this user's password and sign them out everywhere?">
+        <div class="admin-field">
+          <label for="newPassword">New password</label>
+          <input class="admin-input" id="newPassword" type="password" name="newPassword" minlength="8" autocomplete="new-password" required />
+          <p class="admin-hint">At least 8 characters. Existing sessions are revoked after a reset.</p>
+        </div>
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn">Reset password</button>
+        </div>
+      </form>
+
+      <div class="admin-divider"></div>
+
+      <form action="/admin/users/<%= profile.id %>/send-reset" method="post">
+        <button type="submit" class="admin-btn-ghost">Email a password reset link</button>
+      </form>
+      <p class="admin-hint" style="margin-top: 8px;">Requires Supabase email/SMTP to be configured.</p>
+    </section>
+
+    <section class="admin-card <%= profile.suspended_at ? '' : 'admin-danger-zone' %>">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title"><%= profile.suspended_at ? "Restore account" : "Suspend account" %></h2>
+          <p class="admin-card-note">Suspension blocks sign-in and every authenticated page immediately.</p>
+        </div>
+      </div>
+
+      <form class="admin-form" action="/admin/users/<%= profile.id %>/suspend" method="post">
+        <% if (profile.suspended_at) { %>
+        <input type="hidden" name="action" value="unsuspend" />
+        <p class="admin-hint">Current reason: <%= profile.suspension_reason || "none recorded" %>.</p>
+        <button type="submit" class="admin-btn">Restore access</button>
+        <% } else { %>
+        <input type="hidden" name="action" value="suspend" />
+        <div class="admin-field">
+          <label for="suspensionReason">Reason</label>
+          <input class="admin-input" id="suspensionReason" name="reason" maxlength="200" placeholder="Shown to the user" required />
+        </div>
+        <button type="submit" class="admin-btn-danger" data-confirm="Suspend this account?">Suspend account</button>
+        <% } %>
+      </form>
+    </section>
+
+    <section class="admin-card admin-danger-zone">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Delete account</h2>
+          <p class="admin-card-note">Permanently removes the auth user and all cascaded data. This cannot be undone.</p>
+        </div>
+      </div>
+
+      <form class="admin-form" action="/admin/users/<%= profile.id %>/delete" method="post" data-confirm="Delete @<%= profile.username %> permanently?">
+        <div class="admin-field">
+          <label for="confirmation">Type <span class="admin-mono"><%= profile.username %></span> to confirm</label>
+          <input class="admin-input" id="confirmation" name="confirmation" autocomplete="off" required />
+        </div>
+        <button type="submit" class="admin-btn-danger">Delete permanently</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="admin-grid">
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Account snapshot</h2>
+          <p class="admin-card-note">Live values from profile_stats and quests.</p>
+        </div>
+      </div>
+      <div class="admin-list">
+        <div class="admin-list-row"><span>Available balance</span><strong>₦<%= money(profile.available_balance) %></strong></div>
+        <div class="admin-list-row"><span>Total earned</span><strong>₦<%= money(profile.total_earned) %></strong></div>
+        <div class="admin-list-row"><span>Pending withdrawals</span><strong>₦<%= money(profile.pending_withdrawals) %></strong></div>
+        <div class="admin-list-row"><span>Active referrals</span><strong><%= profile.referral_count %></strong></div>
+        <div class="admin-list-row"><span>Referral code</span><span class="admin-mono"><%= profile.referral_code %></span></div>
+        <div class="admin-list-row"><span>Team</span><span><%= profile.alliance_name || "None" %></span></div>
+        <div class="admin-list-row"><span>XP</span><span><%= profile.xp %></span></div>
+        <div class="admin-list-row"><span>Last check-in</span><span><%= checkins.last_check_in ? fmt(checkins.last_check_in) : "—" %></span></div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Referrals</h2>
+          <p class="admin-card-note"><%= referrals.length %> shown</p>
+        </div>
+      </div>
+      <% if (referrals.length) { %>
+      <div class="admin-table-wrap">
+        <table class="admin-table" style="min-width: 620px;">
+          <thead><tr><th>Referred</th><th>Status</th><th class="num">Fee</th><th class="num">Commission</th><th>Activated</th></tr></thead>
+          <tbody>
+            <% referrals.forEach((referral) => { %>
+            <tr>
+              <td><a href="/admin/users/<%= referral.referred_id %>">@<%= referral.username %></a><p class="admin-muted admin-small"><%= referral.email %></p></td>
+              <td><span class="admin-badge admin-badge-<%= referral.status %>"><%= referral.status %></span></td>
+              <td class="num">₦<%= money(referral.registration_fee) %></td>
+              <td class="num">₦<%= money(referral.commission_amount) %></td>
+              <td class="admin-small admin-nowrap"><%= referral.activated_at ? fmt(referral.activated_at) : "—" %></td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } else { %>
+      <p class="admin-empty">No referrals yet.</p>
+      <% } %>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Payments</h2>
+          <p class="admin-card-note">Confirm pending rows without leaving the profile.</p>
+        </div>
+      </div>
+      <% if (payments.length) { %>
+      <div class="admin-table-wrap">
+        <table class="admin-table" style="min-width: 620px;">
+          <thead><tr><th>Purpose</th><th>Plan</th><th class="num">Amount</th><th>Status</th><th>Created</th><th></th></tr></thead>
+          <tbody>
+            <% payments.forEach((payment) => { %>
+            <tr>
+              <td class="admin-small"><%= payment.purpose %></td>
+              <td class="admin-small"><%= payment.tier_name || "—" %></td>
+              <td class="num">₦<%= money(payment.amount) %></td>
+              <td><span class="admin-badge admin-badge-<%= payment.status %>"><%= payment.status %></span></td>
+              <td class="admin-small admin-nowrap"><%= fmt(payment.created_at) %></td>
+              <td>
+                <% if (payment.status === "pending") { %>
+                <form action="/admin/payments/<%= payment.id %>/confirm" method="post" data-confirm="Confirm this payment?">
+                  <input type="hidden" name="redirect" value="<%= redirectTo %>" />
+                  <button type="submit" class="admin-btn admin-btn-sm">Confirm</button>
+                </form>
+                <% } %>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } else { %>
+      <p class="admin-empty">No payments yet.</p>
+      <% } %>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Withdrawals</h2>
+          <p class="admin-card-note">Manage statuses in the withdrawal queue.</p>
+        </div>
+        <a class="admin-btn-ghost admin-btn-sm" href="/admin/withdrawals?status=all&q=<%= encodeURIComponent(profile.username) %>">Open queue</a>
+      </div>
+      <% if (withdrawals.length) { %>
+      <div class="admin-table-wrap">
+        <table class="admin-table" style="min-width: 620px;">
+          <thead><tr><th class="num">Amount</th><th>Status</th><th>Account</th><th>Requested</th><th>Processed</th></tr></thead>
+          <tbody>
+            <% withdrawals.forEach((withdrawal) => { %>
+            <tr>
+              <td class="num">₦<%= money(withdrawal.amount) %></td>
+              <td><span class="admin-badge admin-badge-<%= withdrawal.status %>"><%= withdrawal.status %></span></td>
+              <td class="admin-small"><%= withdrawal.bank_name %> · ••••<%= String(withdrawal.account_number).slice(-4) %></td>
+              <td class="admin-small admin-nowrap"><%= fmt(withdrawal.requested_at) %></td>
+              <td class="admin-small admin-nowrap"><%= withdrawal.processed_at ? fmt(withdrawal.processed_at) : "—" %></td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } else { %>
+      <p class="admin-empty">No withdrawals yet.</p>
+      <% } %>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Transactions</h2>
+          <p class="admin-card-note">Newest 50 ledger entries.</p>
+        </div>
+      </div>
+      <% if (transactions.length) { %>
+      <div class="admin-list">
+        <% transactions.forEach((transaction) => { %>
+        <div class="admin-list-row">
+          <div class="admin-list-row-main">
+            <p class="admin-list-row-title"><%= transaction.type %> · <span class="admin-mono"><%= transaction.description || "—" %></span></p>
+            <p class="admin-list-row-meta"><%= transaction.status %> · <%= fmt(transaction.created_at) %></p>
+          </div>
+          <div class="admin-list-row-side" style="color: <%= Number(transaction.amount) < 0 ? 'var(--admin-red)' : 'var(--admin-green)' %>;">
+            <%= Number(transaction.amount) < 0 ? "−" : "+" %>₦<%= money(Math.abs(Number(transaction.amount))) %>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <p class="admin-empty">No transactions yet.</p>
+      <% } %>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Quests</h2>
+          <p class="admin-card-note">Mission progress and check-in history.</p>
+        </div>
+      </div>
+      <div class="admin-list">
+        <% missions.forEach((mission) => { %>
+        <div class="admin-list-row">
+          <div class="admin-list-row-main">
+            <p class="admin-list-row-title"><%= mission.title %></p>
+            <p class="admin-list-row-meta"><%= mission.cadence %> · <%= mission.period_key %></p>
+          </div>
+          <div class="admin-list-row-side">
+            <% if (mission.claimed_at) { %>
+            <span class="admin-badge admin-badge-active">claimed</span>
+            <% } else { %>
+            <%= mission.progress %>
+            <% } %>
+          </div>
+        </div>
+        <% }) %>
+        <% if (!missions.length) { %>
+        <p class="admin-empty">No quest activity yet.</p>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Audit history</h2>
+          <p class="admin-card-note">Actions recorded against this user.</p>
+        </div>
+      </div>
+      <% if (audit.length) { %>
+      <div class="admin-list">
+        <% audit.forEach((entry) => { %>
+        <div class="admin-list-row">
+          <div class="admin-list-row-main">
+            <p class="admin-list-row-title"><span class="admin-mono"><%= entry.action %></span></p>
+            <p class="admin-list-row-meta"><%= entry.actor_email %></p>
+          </div>
+          <div class="admin-list-row-side"><%= fmt(entry.created_at) %></div>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <p class="admin-empty">No audit entries yet.</p>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<%- include("partials/foot") %>

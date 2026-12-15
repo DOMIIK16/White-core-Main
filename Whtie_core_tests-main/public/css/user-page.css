@@ -1503,3 +1503,332 @@ body {
   }
 }
 
+
+/* Team page --------------------------------------------------------------- */
+.team-parent-container {
+  width: 95%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding: 30px 0 50px;
+}
+
+.team-hero-card,
+.team-panel {
+  background: #080808;
+  border: 1px solid rgba(214, 194, 158, 0.25);
+  border-radius: 20px;
+}
+
+.team-hero-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(184, 135, 70, 0.18) 0%, rgba(8, 8, 8, 0) 55%),
+    #080808;
+}
+
+.team-hero-head {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.team-emblem-big {
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  border-radius: 20px;
+  border: 1px solid rgba(184, 135, 70, 0.4);
+  background: rgba(184, 135, 70, 0.12);
+  flex: none;
+}
+
+.team-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.team-stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.team-stat {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(214, 194, 158, 0.16);
+  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.team-stat-value {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(18px, 1.6vw + 0.6rem, 26px);
+  font-weight: 700;
+  color: #d6b477;
+  overflow-wrap: anywhere;
+}
+
+.team-invite-row {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(214, 194, 158, 0.12);
+}
+
+.team-invite-code {
+  margin: 0.35rem 0 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(20px, 2vw + 0.6rem, 30px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #e1dcc9;
+}
+
+.team-invite-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.team-invite-actions form {
+  margin: 0;
+}
+
+.team-leave-btn {
+  color: #e8a3a3;
+  border-color: rgba(232, 163, 163, 0.4);
+}
+
+.team-leave-btn:hover {
+  background: rgba(232, 163, 163, 0.12);
+  color: #ffd7d7;
+}
+
+.team-lower-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1.2rem;
+  align-items: start;
+}
+
+.team-panel {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.team-member-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.team-member-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 10px 6px;
+  border-bottom: 1px solid rgba(214, 194, 158, 0.1);
+}
+
+.team-member-row:last-child {
+  border-bottom: none;
+}
+
+.team-member-row.is-you {
+  background: rgba(184, 135, 70, 0.08);
+  border-radius: 10px;
+}
+
+.team-member-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(184, 135, 70, 0.18);
+  border: 1px solid rgba(184, 135, 70, 0.4);
+  color: #d6b477;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  flex: none;
+}
+
+.team-member-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.team-member-name {
+  margin: 0;
+  color: #e1dcc9;
+  font-size: clamp(12px, 0.8vw + 0.6rem, 14px);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.team-owner-tag,
+.you-tag {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 20px;
+  border: 1px solid rgba(184, 135, 70, 0.4);
+  color: #d6b477;
+  background: rgba(184, 135, 70, 0.12);
+}
+
+.you-tag {
+  border-color: rgba(214, 194, 158, 0.35);
+  color: #cfc7b6;
+  background: transparent;
+}
+
+.team-member-refs {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: #8f8878;
+  white-space: nowrap;
+}
+
+.team-note {
+  margin-top: auto;
+}
+
+.team-empty-hero {
+  flex-direction: row;
+  align-items: center;
+}
+
+.team-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.team-form-row {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.team-input {
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(214, 194, 158, 0.25);
+  background: #000000;
+  color: #e1dcc9;
+  font-family: "Teachers", sans-serif;
+  font-size: 13px;
+}
+
+.team-input:focus {
+  outline: none;
+  border-color: rgba(184, 135, 70, 0.65);
+}
+
+.team-input-emblem {
+  width: 70px;
+  flex: none;
+  text-align: center;
+}
+
+.team-textarea {
+  min-height: 74px;
+  resize: vertical;
+}
+
+.team-code-input {
+  font-family: "JetBrains Mono", monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.team-form .quest-btn {
+  align-self: start;
+}
+
+.security-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(214, 194, 158, 0.1);
+  flex-wrap: wrap;
+}
+
+.security-form:last-child {
+  border-bottom: none;
+}
+
+.security-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.security-form .quest-btn {
+  flex: none;
+}
+
+@media (max-width: 1000px) {
+  .team-lower-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .team-stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .team-parent-container {
+    width: 90%;
+  }
+
+  .team-hero-card,
+  .team-panel {
+    padding: 18px;
+  }
+
+  .team-stat-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .team-empty-hero {
+    flex-direction: column;
+    align-items: start;
+  }
+}

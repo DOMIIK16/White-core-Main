@@ -7,15 +7,22 @@ import { fileURLToPath } from "node:url";
 import { query, withTransaction } from "./lib/db.js";
 import {
   createUser,
+  getUserWithToken,
+  sendPasswordRecovery,
   signInWithPassword,
+  signOutAllSessions,
+  updatePasswordWithToken,
   updateUserPassword,
   deleteUser,
 } from "./lib/supabase.js";
+import { getSiteSettings, withdrawalMinimum } from "./lib/settings.js";
+import { notifyOperators } from "./lib/notify.js";
+import { clientIp, rateLimit } from "./lib/rate-limit.js";
+import adminRouter from "./routes/admin.js";
 
 const app = express();
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
-const WITHDRAWAL_MIN = Number(process.env.WITHDRAWAL_MIN ?? 4000);
 const SESSION_SECRET = process.env.SESSION_SECRET;
 
 if (!SESSION_SECRET) {
@@ -50,6 +57,9 @@ app.use(express.static(resolveDir("public")));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
+const asyncRoute = (handler) => (req, res, next) =>
+  Promise.resolve(handler(req, res, next)).catch(next);
+
 app.use(
   cookieSession({
     name: "wc_session",
@@ -61,14 +71,63 @@ app.use(
   }),
 );
 
+// Baseline browser hardening. CSP is intentionally left out because the
+// existing pages use inline event handlers and third-party media.
+app.use((req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("X-Frame-Options", "DENY");
+  res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (IS_VERCEL) {
+    res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+
+// Same-origin guard for state-changing requests. Modern browsers send Origin
+// on form posts, so this blocks cross-site form submissions without adding a
+// token to every existing template.
+app.use((req, res, next) => {
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+    return next();
+  }
+
+  const source = req.get("origin") || req.get("referer");
+  if (!source) return next();
+
+  let origin;
+  try {
+    origin = new URL(source).origin;
+  } catch {
+    return res.status(403).send("Invalid request origin.");
+  }
+
+  const allowed = new Set([`${req.protocol}://${req.get("host")}`]);
+  if (process.env.APP_URL) {
+    allowed.add(process.env.APP_URL.replace(/\/+$/, ""));
+  }
+
+  if (!allowed.has(origin)) {
+    return res.status(403).send("Invalid request origin.");
+  }
+
+  next();
+});
+
 // Authenticated pages must never be cached by the CDN or the browser.
 app.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
 
-const asyncRoute = (handler) => (req, res, next) =>
-  Promise.resolve(handler(req, res, next)).catch(next);
+// Editable site settings are exposed to every template as `site`.
+app.use(
+  asyncRoute(async (req, res, next) => {
+    res.locals.site = await getSiteSettings();
+    res.locals.currentPath = req.path;
+    next();
+  }),
+);
 
 function setFlash(req, type, message) {
   req.session.flash = { type, message };
@@ -82,17 +141,51 @@ function takeFlash(req) {
   return flash;
 }
 
-function requireAuth(req, res, next) {
+const requireAuth = asyncRoute(async (req, res, next) => {
   if (!req.session?.userId) {
     return res.redirect("/login");
   }
+
+  const { rows } = await query(
+    `SELECT suspended_at, suspension_reason, session_version
+       FROM profiles WHERE id = $1`,
+    [req.session.userId],
+  );
+
+  if (!rows[0]) {
+    req.session = null;
+    return res.redirect("/login");
+  }
+
+  if (
+    Number(rows[0].session_version || 0) !==
+    Number(req.session.sessionVersion || 0)
+  ) {
+    // A password change or "sign out all devices" bumped the version, so this
+    // cookie is no longer valid even though it is correctly signed.
+    req.session = null;
+    return res.redirect("/login");
+  }
+
+  if (rows[0].suspended_at) {
+    return res.status(403).render("suspended", {
+      reason: rows[0].suspension_reason || null,
+    });
+  }
+
   next();
-}
+});
 
 function appBaseUrl(req) {
   if (process.env.APP_URL) {
     return process.env.APP_URL.replace(/\/+$/, "");
   }
+  return requestBaseUrl(req);
+}
+
+// Uses the current host even when APP_URL points at production, so a reset
+// link requested on a preview deployment stays on that preview.
+function requestBaseUrl(req) {
   return `${req.protocol}://${req.get("host")}`;
 }
 
@@ -396,6 +489,69 @@ async function loadQuests(userId) {
   };
 }
 
+async function loadTeam(userId) {
+  const teamResult = await query(
+    `SELECT a.id, a.name, a.description, a.emblem, a.invite_code,
+            a.owner_id, a.created_at,
+            owner.username AS owner_username,
+            (SELECT count(*)::int FROM profiles p WHERE p.alliance_id = a.id) AS member_count
+       FROM alliances a
+       JOIN profiles me ON me.alliance_id = a.id
+       LEFT JOIN profiles owner ON owner.id = a.owner_id
+      WHERE me.id = $1`,
+    [userId],
+  );
+
+  const team = teamResult.rows[0] || null;
+
+  const [membersResult, allTimeResult, monthlyResult, topResult] =
+    await Promise.all([
+      team
+        ? query(
+            `SELECT p.id, p.username, p.alliance_joined_at,
+                    tp.name AS tier_name,
+                    COALESCE(ps.referral_count, 0) AS referral_count
+               FROM profiles p
+               JOIN tier_plans tp ON tp.id = p.tier_id
+               LEFT JOIN profile_stats ps ON ps.user_id = p.id
+              WHERE p.alliance_id = $1
+              ORDER BY (p.id = $2) DESC, p.alliance_joined_at NULLS LAST, p.created_at`,
+            [team.id, team.owner_id],
+          )
+        : Promise.resolve({ rows: [] }),
+      team
+        ? query(
+            `SELECT rank::int AS rank, referral_count, total_earnings
+               FROM public.alliance_leaderboard WHERE id = $1`,
+            [team.id],
+          )
+        : Promise.resolve({ rows: [] }),
+      team
+        ? query(
+            `SELECT rank::int AS rank, referral_count, total_earnings
+               FROM public.alliance_monthly_leaderboard WHERE id = $1`,
+            [team.id],
+          )
+        : Promise.resolve({ rows: [] }),
+      query(
+        `SELECT rank::int AS rank, id, name, emblem, member_count,
+                referral_count, total_earnings
+           FROM public.alliance_monthly_leaderboard
+          ORDER BY rank
+          LIMIT 5`,
+      ),
+    ]);
+
+  return {
+    team,
+    members: membersResult.rows,
+    allTime: allTimeResult.rows[0] || null,
+    monthly: monthlyResult.rows[0] || null,
+    topTeams: topResult.rows,
+    isOwner: Boolean(team && team.owner_id === userId),
+  };
+}
+
 async function callAsUser(userId, sql, params = []) {
   return withTransaction(async (client) => {
     await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
@@ -405,11 +561,41 @@ async function callAsUser(userId, sql, params = []) {
   });
 }
 
-app.get("/", (req, res) => {
-  res.render("homepage");
-});
+app.get(
+  "/",
+  asyncRoute(async (req, res) => {
+    let tiers = [];
+    try {
+      const { rows } = await query(
+        `SELECT slug, name, commission_rate, registration_fee
+           FROM tier_plans
+          WHERE is_active = true
+          ORDER BY sort_order`,
+      );
+      tiers = rows;
+    } catch (error) {
+      console.error("Could not load homepage tiers:", error.message);
+    }
+
+    res.render("homepage", {
+      tiers:
+        tiers.length > 0
+          ? tiers
+          : [
+              { slug: "tier1", name: "Member", commission_rate: 0.6 },
+              { slug: "tier2", name: "Silver", commission_rate: 0.7 },
+            ],
+    });
+  }),
+);
 
 app.get("/register", (req, res) => {
+  if (!res.locals.site.registration.open) {
+    return res.status(503).render("registration-closed", {
+      message: res.locals.site.registration.closed_message,
+    });
+  }
+
   res.render("register", {
     error: null,
     form: {
@@ -424,6 +610,21 @@ app.get("/register", (req, res) => {
 app.post(
   "/register",
   asyncRoute(async (req, res) => {
+    if (!res.locals.site.registration.open) {
+      return res.status(503).render("registration-closed", {
+        message: res.locals.site.registration.closed_message,
+      });
+    }
+
+    const limit = rateLimit({
+      key: `register:${clientIp(req)}`,
+      limit: 6,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limit.ok) {
+      return res.status(429).send("Too many sign-up attempts. Please try again later.");
+    }
+
     const form = {
       email: String(req.body.email || "").trim(),
       username: String(req.body.username || "").trim(),
@@ -526,7 +727,26 @@ app.post(
       console.error("Could not record registration payment:", error);
     }
 
-    req.session = { userId: authUser.id, email: authUser.email };
+    void notifyOperators({
+      title: "New registration",
+      lines: [
+        `User: ${form.username} <${form.email}>`,
+        `Plan: ${tier.name}`,
+        `Registration fee: ₦${money(tier.registration_fee)} (pending)`,
+      ],
+      url: `${requestBaseUrl(req)}/admin`,
+    });
+
+    const newProfile = await query(
+      `SELECT session_version FROM profiles WHERE id = $1`,
+      [authUser.id],
+    );
+
+    req.session = {
+      userId: authUser.id,
+      email: authUser.email,
+      sessionVersion: Number(newProfile.rows[0]?.session_version || 0),
+    };
     setFlash(
       req,
       "success",
@@ -537,7 +757,11 @@ app.post(
 );
 
 app.get("/login", (req, res) => {
-  res.render("login", { error: null, email: "" });
+  res.render("login", {
+    error: null,
+    email: "",
+    flash: takeFlash(req),
+  });
 });
 
 app.post(
@@ -545,11 +769,33 @@ app.post(
   asyncRoute(async (req, res) => {
     const email = String(req.body.email || "").trim();
     const password = String(req.body.password || "");
+    const ip = clientIp(req);
 
     if (!email || !password) {
-      return res
-        .status(400)
-        .render("login", { error: "Enter your email and password.", email });
+      return res.status(400).render("login", {
+        error: "Enter your email and password.",
+        email,
+        flash: null,
+      });
+    }
+
+    const ipLimit = rateLimit({
+      key: `login-ip:${ip}`,
+      limit: 30,
+      windowMs: 15 * 60 * 1000,
+    });
+    const accountLimit = rateLimit({
+      key: `login-account:${email.toLowerCase()}`,
+      limit: 8,
+      windowMs: 15 * 60 * 1000,
+    });
+
+    if (!ipLimit.ok || !accountLimit.ok) {
+      return res.status(429).render("login", {
+        error: "Too many sign-in attempts. Please wait a few minutes and try again.",
+        email,
+        flash: null,
+      });
     }
 
     let session;
@@ -561,16 +807,42 @@ app.post(
       if (error.code === "email_not_confirmed") {
         message = "Please confirm your email address before signing in.";
       }
-      return res.status(401).render("login", { error: message, email });
+      return res.status(401).render("login", { error: message, email, flash: null });
     }
 
     if (!session?.user?.id) {
       return res
         .status(401)
-        .render("login", { error: "Incorrect email or password.", email });
+        .render("login", { error: "Incorrect email or password.", email, flash: null });
     }
 
-    req.session = { userId: session.user.id, email: session.user.email };
+    const profile = await query(
+      `SELECT suspended_at, suspension_reason, session_version
+         FROM profiles WHERE id = $1`,
+      [session.user.id],
+    );
+
+    if (!profile.rows[0]) {
+      return res
+        .status(401)
+        .render("login", { error: "Incorrect email or password.", email, flash: null });
+    }
+
+    if (profile.rows[0].suspended_at) {
+      return res.status(403).render("login", {
+        error:
+          profile.rows[0].suspension_reason ||
+          "This account is suspended. Contact support for help.",
+        email,
+        flash: null,
+      });
+    }
+
+    req.session = {
+      userId: session.user.id,
+      email: session.user.email,
+      sessionVersion: Number(profile.rows[0].session_version || 0),
+    };
     res.redirect("/user-page");
   }),
 );
@@ -580,21 +852,124 @@ app.post("/logout", (req, res) => {
   res.redirect("/");
 });
 
+app.get("/forgot-password", (req, res) => {
+  res.render("forgot-password", { error: null, sent: false, email: "" });
+});
+
+app.post(
+  "/forgot-password",
+  asyncRoute(async (req, res) => {
+    const email = String(req.body.email || "").trim();
+    const limit = rateLimit({
+      key: `forgot:${clientIp(req)}`,
+      limit: 5,
+      windowMs: 60 * 60 * 1000,
+    });
+
+    if (!limit.ok) {
+      return res.status(429).render("forgot-password", {
+        error: "Too many reset requests. Please try again later.",
+        sent: false,
+        email,
+      });
+    }
+
+    if (!email || !email.includes("@")) {
+      return res.status(400).render("forgot-password", {
+        error: "Enter the email address on your account.",
+        sent: false,
+        email,
+      });
+    }
+
+    try {
+      await sendPasswordRecovery(
+        email,
+        `${requestBaseUrl(req)}/reset-password`,
+      );
+    } catch (error) {
+      // Log the real cause for the operator but never reveal whether an
+      // address exists to the person requesting the reset.
+      console.error("Password recovery email failed:", error.code || error.message);
+    }
+
+    res.render("forgot-password", { error: null, sent: true, email });
+  }),
+);
+
+app.get("/reset-password", (req, res) => {
+  res.render("reset-password");
+});
+
+app.post(
+  "/reset-password",
+  asyncRoute(async (req, res) => {
+    const limit = rateLimit({
+      key: `reset:${clientIp(req)}`,
+      limit: 10,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limit.ok) {
+      return res
+        .status(429)
+        .json({ ok: false, error: "Too many attempts. Please try again later." });
+    }
+
+    const accessToken = String(req.body.accessToken || "");
+    const password = String(req.body.password || "");
+
+    if (accessToken.length < 20 || accessToken.length > 4096) {
+      return res.status(400).json({
+        ok: false,
+        error: "That reset link is invalid or has expired. Request a new one.",
+      });
+    }
+    if (password.length < 8) {
+      return res
+        .status(400)
+        .json({ ok: false, error: "Your new password must be at least 8 characters." });
+    }
+
+    try {
+      const user = await getUserWithToken(accessToken);
+      if (!user?.id) throw new Error("Invalid recovery token.");
+      await updatePasswordWithToken(accessToken, password);
+      await query(
+        `UPDATE profiles SET session_version = session_version + 1 WHERE id = $1`,
+        [user.id],
+      );
+      await signOutAllSessions(user.id).catch((error) => {
+        console.error("Could not revoke sessions after password reset:", error.message);
+      });
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Password reset failed:", error.code || error.message);
+      res.status(400).json({
+        ok: false,
+        error: "That reset link is invalid or has expired. Request a new one.",
+      });
+    }
+  }),
+);
+
 app.get(
   "/user-page",
   requireAuth,
   asyncRoute(async (req, res) => {
-    const [dashboard, quests, miniLeaderboardResult] = await Promise.all([
-      loadDashboard(req.session.userId),
-      loadQuests(req.session.userId),
-      query(
-        `SELECT rank::int AS rank, username, tier_slug, tier_name,
-                referral_count, total_earnings
-           FROM public.leaderboard
-          ORDER BY rank
-          LIMIT 5`,
-      ),
-    ]);
+    const [dashboard, quests, team, minimum, miniLeaderboardResult] =
+      await Promise.all([
+        loadDashboard(req.session.userId),
+        loadQuests(req.session.userId),
+        loadTeam(req.session.userId),
+        withdrawalMinimum(),
+        query(
+          `SELECT rank::int AS rank, username, tier_slug, tier_name,
+                  referral_count, total_earnings
+             FROM public.leaderboard
+            ORDER BY rank
+            LIMIT 5`,
+        ),
+      ]);
 
     if (!dashboard) {
       req.session = null;
@@ -606,7 +981,7 @@ app.get(
       ...player,
       earnings: money(player.total_earnings),
     }));
-    const tab = ["settings", "quests"].includes(req.query.tab)
+    const tab = ["settings", "quests", "team"].includes(req.query.tab)
       ? req.query.tab
       : "dashboard";
 
@@ -624,9 +999,10 @@ app.get(
       referrals,
       nextTier,
       quests,
+      team,
       miniLeaderboard,
-      withdrawalMin: money(WITHDRAWAL_MIN),
-      withdrawalMinRaw: WITHDRAWAL_MIN,
+      withdrawalMin: money(minimum),
+      withdrawalMinRaw: minimum,
       flash: takeFlash(req),
       tab,
       commissionPercent: Math.round(Number(profile.commission_rate) * 100),
@@ -702,6 +1078,253 @@ app.get(
       viewerAvailable: viewer ? money(viewer.available_balance) : null,
       signedIn: Boolean(viewer),
     });
+  }),
+);
+
+app.get(
+  "/alliances",
+  asyncRoute(async (req, res) => {
+    const range = req.query.range === "month" ? "month" : "all";
+
+    const [allTimeResult, monthlyResult] = await Promise.all([
+      query(
+        `SELECT rank::int AS rank, id, name, emblem, description,
+                member_count, referral_count, total_earnings
+           FROM public.alliance_leaderboard
+          ORDER BY rank`,
+      ),
+      query(
+        `SELECT rank::int AS rank, id, name, emblem, description,
+                member_count, referral_count, total_earnings
+           FROM public.alliance_monthly_leaderboard
+          ORDER BY rank`,
+      ),
+    ]);
+
+    let viewerTeam = null;
+    if (req.session?.userId) {
+      const { rows } = await query(
+        `SELECT a.id, a.name, a.emblem, a.invite_code, a.owner_id,
+                al.rank::int AS all_rank,
+                al.referral_count AS all_referrals,
+                ml.rank::int AS month_rank,
+                ml.referral_count AS month_referrals,
+                (SELECT count(*)::int FROM profiles p WHERE p.alliance_id = a.id) AS member_count
+           FROM profiles me
+           JOIN alliances a ON a.id = me.alliance_id
+           LEFT JOIN public.alliance_leaderboard al ON al.id = a.id
+           LEFT JOIN public.alliance_monthly_leaderboard ml ON ml.id = a.id
+          WHERE me.id = $1`,
+        [req.session.userId],
+      );
+      viewerTeam = rows[0] || null;
+    }
+
+    const allTimeRanks = new Map(
+      allTimeResult.rows.map((team) => [team.id, team.rank]),
+    );
+    const monthlyRows = monthlyResult.rows.map((team) => ({
+      ...team,
+      movement: allTimeRanks.has(team.id)
+        ? allTimeRanks.get(team.id) - team.rank
+        : null,
+    }));
+
+    const rows = (range === "month" ? monthlyRows : allTimeResult.rows).map(
+      (team) => ({
+        ...team,
+        earnings: money(team.total_earnings),
+      }),
+    );
+
+    res.render("alliances", {
+      range,
+      rows,
+      viewerTeam,
+      totalTeams: allTimeResult.rowCount,
+      signedIn: Boolean(req.session?.userId),
+    });
+  }),
+);
+
+app.get(
+  "/alliances/:id",
+  asyncRoute(async (req, res, next) => {
+    const id = String(req.params.id || "");
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ) {
+      return next();
+    }
+
+    const [teamResult, monthlyResult, membersResult, viewerResult] =
+      await Promise.all([
+        query(
+          `SELECT rank::int AS rank, id, name, emblem, description,
+                  member_count, referral_count, total_earnings
+             FROM public.alliance_leaderboard
+            WHERE id = $1`,
+          [id],
+        ),
+        query(
+          `SELECT rank::int AS rank, referral_count, total_earnings
+             FROM public.alliance_monthly_leaderboard
+            WHERE id = $1`,
+          [id],
+        ),
+        query(
+          `SELECT p.id, p.username, p.alliance_joined_at,
+                  tp.slug AS tier_slug, tp.name AS tier_name,
+                  COALESCE(ps.referral_count, 0) AS referral_count,
+                  COALESCE(ps.total_earned, 0) AS total_earned
+             FROM profiles p
+             JOIN tier_plans tp ON tp.id = p.tier_id
+             LEFT JOIN profile_stats ps ON ps.user_id = p.id
+            WHERE p.alliance_id = $1
+            ORDER BY p.alliance_joined_at NULLS LAST, p.created_at`,
+          [id],
+        ),
+        req.session?.userId
+          ? query(`SELECT alliance_id FROM profiles WHERE id = $1`, [
+              req.session.userId,
+            ])
+          : Promise.resolve({ rows: [] }),
+      ]);
+
+    const team = teamResult.rows[0];
+    if (!team) return next();
+
+    res.render("alliance-detail", {
+      team,
+      monthly: monthlyResult.rows[0] || null,
+      members: membersResult.rows,
+      viewerInTeam: viewerResult.rows[0]?.alliance_id === id,
+      signedIn: Boolean(req.session?.userId),
+      teamEarnings: money(team.total_earnings),
+    });
+  }),
+);
+
+function friendlyTeamError(error) {
+  const message = String(error.message || "");
+  if (/not authenticated/i.test(message)) return "Please sign in again.";
+  if (/already in a team/i.test(message)) {
+    return "You are already in a team. Leave your current team first.";
+  }
+  if (/invalid invite code/i.test(message)) return "That invite code is not valid.";
+  if (/3-40 characters/i.test(message)) {
+    return "Team names must be 3–40 characters.";
+  }
+  if (/160 characters/i.test(message)) {
+    return "Team descriptions must be 160 characters or fewer.";
+  }
+  if (/emblem/i.test(message)) return "Choose a shorter team emblem.";
+  if (/only the team owner/i.test(message)) {
+    return "Only the team owner can change the invite code.";
+  }
+  return "We could not update your team. Please try again.";
+}
+
+app.post(
+  "/alliances/create",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const limit = rateLimit({
+      key: `team-create:${req.session.userId}`,
+      limit: 5,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limit.ok) {
+      setFlash(req, "error", "Too many team attempts. Try again later.");
+      return res.redirect("/user-page?tab=team");
+    }
+
+    const name = String(req.body.name || "").trim().slice(0, 40);
+    const description = String(req.body.description || "").trim().slice(0, 160);
+    const emblem = String(req.body.emblem || "").trim().slice(0, 8) || "⚔️";
+
+    if (name.length < 3) {
+      setFlash(req, "error", "Team names must be 3–40 characters.");
+      return res.redirect("/user-page?tab=team");
+    }
+
+    try {
+      await callAsUser(
+        req.session.userId,
+        `SELECT public.create_alliance($1, $2, $3)`,
+        [name, description, emblem],
+      );
+      setFlash(req, "success", `${name} created. Share your invite code with your team.`);
+    } catch (error) {
+      console.error("Team creation failed:", error.message);
+      setFlash(req, "error", friendlyTeamError(error));
+    }
+
+    res.redirect("/user-page?tab=team");
+  }),
+);
+
+app.post(
+  "/alliances/join",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const code = String(req.body.code || "").trim().toUpperCase().slice(0, 16);
+
+    if (!/^[A-Z0-9]{4,16}$/.test(code)) {
+      setFlash(req, "error", "Enter a valid invite code.");
+      return res.redirect("/user-page?tab=team");
+    }
+
+    try {
+      await callAsUser(
+        req.session.userId,
+        `SELECT public.join_alliance($1)`,
+        [code],
+      );
+      setFlash(req, "success", "You joined the team. Time to climb together.");
+    } catch (error) {
+      console.error("Team join failed:", error.message);
+      setFlash(req, "error", friendlyTeamError(error));
+    }
+
+    res.redirect("/user-page?tab=team");
+  }),
+);
+
+app.post(
+  "/alliances/leave",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    try {
+      await callAsUser(req.session.userId, `SELECT public.leave_alliance()`);
+      setFlash(req, "success", "You left your team.");
+    } catch (error) {
+      console.error("Team leave failed:", error.message);
+      setFlash(req, "error", "We could not remove you from the team. Please try again.");
+    }
+    res.redirect("/user-page?tab=team");
+  }),
+);
+
+app.post(
+  "/alliances/regenerate-code",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    try {
+      const { rows } = await callAsUser(
+        req.session.userId,
+        `SELECT public.regenerate_alliance_code() AS code`,
+      );
+      setFlash(
+        req,
+        "success",
+        `New invite code: ${rows[0]?.code}. The old code no longer works.`,
+      );
+    } catch (error) {
+      console.error("Team code regeneration failed:", error.message);
+      setFlash(req, "error", friendlyTeamError(error));
+    }
+    res.redirect("/user-page?tab=team");
   }),
 );
 
@@ -792,16 +1415,27 @@ app.post(
   requireAuth,
   asyncRoute(async (req, res) => {
     const amount = Number(req.body.amount);
+    const minimum = await withdrawalMinimum();
+
+    const limit = rateLimit({
+      key: `withdraw:${req.session.userId}`,
+      limit: 6,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limit.ok) {
+      setFlash(req, "error", "Too many withdrawal requests. Try again later.");
+      return res.redirect("/user-page");
+    }
 
     if (!Number.isFinite(amount) || amount <= 0) {
       setFlash(req, "error", "Enter a valid withdrawal amount.");
       return res.redirect("/user-page");
     }
-    if (amount < WITHDRAWAL_MIN) {
+    if (amount < minimum) {
       setFlash(
         req,
         "error",
-        `The minimum withdrawal amount is ${money(WITHDRAWAL_MIN)}.`,
+        `The minimum withdrawal amount is ${money(minimum)}.`,
       );
       return res.redirect("/user-page");
     }
@@ -823,6 +1457,20 @@ app.post(
         "success",
         "Withdrawal request submitted. It will be processed after review.",
       );
+
+      const user = await query(
+        `SELECT username, email FROM profiles WHERE id = $1`,
+        [req.session.userId],
+      );
+      void notifyOperators({
+        title: "New withdrawal request",
+        lines: [
+          `User: ${user.rows[0]?.username || "Unknown"} <${user.rows[0]?.email || ""}>`,
+          `Amount: ₦${money(amount)}`,
+          "Status: pending review",
+        ],
+        url: `${requestBaseUrl(req)}/admin/withdrawals?status=open`,
+      });
     } catch (error) {
       console.error("Withdrawal failed:", error);
       if (/withdrawal account is not set/i.test(error.message)) {
@@ -936,7 +1584,17 @@ app.post(
 
     try {
       await updateUserPassword(req.session.userId, newPassword);
-      setFlash(req, "success", "Password updated.");
+      const version = await query(
+        `UPDATE profiles SET session_version = session_version + 1
+          WHERE id = $1
+          RETURNING session_version`,
+        [req.session.userId],
+      );
+      req.session.sessionVersion = Number(version.rows[0]?.session_version || 0);
+      await signOutAllSessions(req.session.userId).catch((error) => {
+        console.error("Could not revoke sessions after password change:", error.message);
+      });
+      setFlash(req, "success", "Password updated. Other devices have been signed out.");
     } catch (error) {
       console.error("Password update failed:", error);
       setFlash(req, "error", "We could not update your password.");
@@ -957,6 +1615,10 @@ app.post(
 
     if (!bankName || !accountNumber || !accountName) {
       setFlash(req, "error", "Fill in the bank name, account number and account name.");
+      return res.redirect("/user-page?tab=settings");
+    }
+    if (!/^\d{6,20}$/.test(accountNumber.replace(/\s+/g, ""))) {
+      setFlash(req, "error", "Enter a valid account number (6–20 digits).");
       return res.redirect("/user-page?tab=settings");
     }
 
@@ -990,6 +1652,68 @@ app.post(
     }
 
     res.redirect("/user-page?tab=settings");
+  }),
+);
+
+app.post(
+  "/settings/send-reset",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const limit = rateLimit({
+      key: `settings-reset:${req.session.userId}`,
+      limit: 3,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!limit.ok) {
+      setFlash(req, "error", "Too many reset emails. Try again later.");
+      return res.redirect("/user-page?tab=settings");
+    }
+
+    const { rows } = await query(`SELECT email FROM profiles WHERE id = $1`, [
+      req.session.userId,
+    ]);
+
+    if (!rows[0]?.email) {
+      setFlash(req, "error", "Your account has no email address on file.");
+      return res.redirect("/user-page?tab=settings");
+    }
+
+    try {
+      await sendPasswordRecovery(
+        rows[0].email,
+        `${requestBaseUrl(req)}/reset-password`,
+      );
+      setFlash(req, "success", "Password reset link sent to your email.");
+    } catch (error) {
+      console.error("Settings password recovery failed:", error.code || error.message);
+      setFlash(
+        req,
+        "error",
+        "We could not send the reset email. Contact support if this continues.",
+      );
+    }
+
+    res.redirect("/user-page?tab=settings");
+  }),
+);
+
+app.post(
+  "/settings/sign-out-all",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    try {
+      await query(
+        `UPDATE profiles SET session_version = session_version + 1 WHERE id = $1`,
+        [req.session.userId],
+      );
+      await signOutAllSessions(req.session.userId);
+    } catch (error) {
+      console.error("Global sign-out failed:", error.message);
+    }
+
+    req.session = {};
+    setFlash(req, "success", "You have been signed out on every device.");
+    res.redirect("/login");
   }),
 );
 
@@ -1036,6 +1760,20 @@ app.post(
         "success",
         `Upgrade request created for ${nextTier.name}. Your tier becomes active once the payment is confirmed.`,
       );
+
+      const user = await query(
+        `SELECT username, email FROM profiles WHERE id = $1`,
+        [req.session.userId],
+      );
+      void notifyOperators({
+        title: "New tier upgrade request",
+        lines: [
+          `User: ${user.rows[0]?.username || "Unknown"} <${user.rows[0]?.email || ""}>`,
+          `Upgrade: ${nextTier.name}`,
+          `Fee: ₦${money(nextTier.registration_fee)} (pending)`,
+        ],
+        url: `${requestBaseUrl(req)}/admin/payments?status=pending`,
+      });
     } catch (error) {
       console.error("Tier upgrade failed:", error);
       setFlash(req, "error", "We could not start that upgrade. Please try again.");
@@ -1083,6 +1821,11 @@ app.get("/favicon.ico", (req, res) => {
 app.get("/feedback", (req, res) => {
   res.render("feedback-page");
 });
+
+// Admin console: /admin-login and everything under /admin. The router has its
+// own cookie session so operator sign-in never interferes with a normal user
+// session in the same browser.
+app.use(adminRouter);
 
 app.get("/healthz", async (req, res) => {
   try {

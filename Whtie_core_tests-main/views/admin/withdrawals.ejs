@@ -1,0 +1,108 @@
+<%- include("partials/head", { title: "Withdrawals" }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">Money out</p>
+    <h1 class="admin-title">Withdrawals</h1>
+    <p class="admin-subtitle">
+      Approve to queue a payout, mark paid once the bank transfer lands, or reject with a
+      reason. Rejecting releases the held amount back to the user's available balance.
+    </p>
+  </div>
+</header>
+
+<div class="admin-tabs" role="tablist">
+  <% [["open", "Open"], ["pending", "Pending"], ["approved", "Approved"], ["paid", "Paid"], ["rejected", "Rejected"], ["all", "All"]].forEach(([value, label]) => { %>
+  <a class="admin-tab <%= status === value ? 'is-active' : '' %>" href="/admin/withdrawals?status=<%= value %>"><%= label %></a>
+  <% }) %>
+</div>
+
+<section class="admin-card">
+  <div class="admin-card-head">
+    <div>
+      <h2 class="admin-card-title"><%= total %> request<%= total === 1 ? "" : "s" %></h2>
+      <p class="admin-card-note">Page <%= page %> of <%= pages %></p>
+    </div>
+
+    <form class="admin-actions" action="/admin/withdrawals" method="get">
+      <input type="hidden" name="status" value="<%= status %>" />
+      <input class="admin-input" style="width: 220px;" type="search" name="q" value="<%= q %>" placeholder="Username or email" />
+      <button type="submit" class="admin-btn-ghost admin-btn-sm">Search</button>
+    </form>
+  </div>
+
+  <% if (withdrawals.length) { %>
+  <div class="admin-table-wrap">
+    <table class="admin-table" style="min-width: 980px;">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th class="num">Amount</th>
+          <th>Payout account</th>
+          <th>Status</th>
+          <th>Requested</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% withdrawals.forEach((withdrawal) => { %>
+        <tr>
+          <td>
+            <a href="/admin/users/<%= withdrawal.user_id %>">@<%= withdrawal.username %></a>
+            <p class="admin-muted admin-small"><%= withdrawal.email %></p>
+          </td>
+          <td class="num">₦<%= money(withdrawal.amount) %></td>
+          <td class="admin-small">
+            <p><%= withdrawal.bank_name %></p>
+            <p class="admin-muted"><%= withdrawal.account_number %> · <%= withdrawal.account_name %></p>
+          </td>
+          <td>
+            <span class="admin-badge admin-badge-<%= withdrawal.status %>"><%= withdrawal.status %></span>
+            <% if (withdrawal.rejection_reason) { %>
+            <p class="admin-muted admin-small"><%= withdrawal.rejection_reason %></p>
+            <% } %>
+            <% if (withdrawal.processed_at) { %>
+            <p class="admin-muted admin-small"><%= fmt(withdrawal.processed_at) %></p>
+            <% } %>
+          </td>
+          <td class="admin-small admin-nowrap"><%= fmt(withdrawal.requested_at) %></td>
+          <td>
+            <% if (["pending", "approved"].includes(withdrawal.status)) { %>
+            <form class="admin-form" action="/admin/withdrawals/<%= withdrawal.id %>/status" method="post">
+              <input type="hidden" name="redirect" value="/admin/withdrawals?status=<%= status %>&q=<%= encodeURIComponent(q) %>&page=<%= page %>" />
+              <input class="admin-input" style="padding: 7px 9px; font-size: 12px;" type="text" name="reason" maxlength="240" placeholder="Reason (required to reject)" />
+              <div class="admin-actions">
+                <% if (withdrawal.status === "pending") { %>
+                <button type="submit" name="status" value="approved" class="admin-btn-ghost admin-btn-sm">Approve</button>
+                <% } %>
+                <button type="submit" name="status" value="paid" class="admin-btn admin-btn-sm" data-confirm="Confirm the bank transfer has been completed?">Mark paid</button>
+                <button type="submit" name="status" value="rejected" class="admin-btn-danger admin-btn-sm" data-confirm="Reject this withdrawal and release the hold?">Reject</button>
+              </div>
+            </form>
+            <% } else { %>
+            <span class="admin-muted admin-small">Final</span>
+            <% } %>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="admin-pagination">
+    <span>Showing page <%= page %> of <%= pages %> · <%= total %> total</span>
+    <span class="admin-actions">
+      <% if (page > 1) { %>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/withdrawals?status=<%= status %>&q=<%= encodeURIComponent(q) %>&page=<%= page - 1 %>">← Previous</a>
+      <% } %>
+      <% if (page < pages) { %>
+      <a class="admin-btn-ghost admin-btn-sm" href="/admin/withdrawals?status=<%= status %>&q=<%= encodeURIComponent(q) %>&page=<%= page + 1 %>">Next →</a>
+      <% } %>
+    </span>
+  </div>
+  <% } else { %>
+  <p class="admin-empty">No withdrawal requests match this filter.</p>
+  <% } %>
+</section>
+
+<%- include("partials/foot") %>

@@ -1,0 +1,80 @@
+<%- include("partials/head", { title: "Tier plans" }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">Site</p>
+    <h1 class="admin-title">Tier plans</h1>
+    <p class="admin-subtitle">
+      Registration fees and commission rates drive the homepage, referral calculations and
+      commission at payment confirmation. Existing referrals keep the rate stored when they
+      activated.
+    </p>
+  </div>
+</header>
+
+<div class="admin-grid admin-grid-2">
+  <% tiers.forEach((tier) => { %>
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title"><%= tier.name %></h2>
+        <p class="admin-card-note">
+          <span class="admin-mono"><%= tier.slug %></span> ·
+          <%= tier.user_count %> user<%= tier.user_count === 1 ? "" : "s" %> ·
+          <%= tier.is_active ? "active" : "inactive" %>
+        </p>
+      </div>
+      <span class="admin-badge <%= tier.slug === 'tier2' ? 'admin-badge-silver' : '' %>"><%= Math.round(Number(tier.commission_rate) * 100) %>% rate</span>
+    </div>
+
+    <form class="admin-form" action="/admin/tiers/<%= tier.id %>" method="post">
+      <div class="admin-field">
+        <label for="name-<%= tier.id %>">Plan name</label>
+        <input class="admin-input" id="name-<%= tier.id %>" name="name" value="<%= tier.name %>" maxlength="40" required />
+      </div>
+
+      <div class="admin-grid admin-grid-2">
+        <div class="admin-field">
+          <label for="fee-<%= tier.id %>">Registration fee (NGN)</label>
+          <input class="admin-input" id="fee-<%= tier.id %>" type="number" name="registrationFee" value="<%= Number(tier.registration_fee).toFixed(2) %>" min="0" step="0.01" required />
+        </div>
+        <div class="admin-field">
+          <label for="rate-<%= tier.id %>">Commission (%)</label>
+          <input class="admin-input" id="rate-<%= tier.id %>" type="number" name="commissionPercent" value="<%= (Number(tier.commission_rate) * 100).toFixed(2) %>" min="0.01" max="100" step="0.01" required />
+        </div>
+      </div>
+
+      <div class="admin-grid admin-grid-2">
+        <div class="admin-field">
+          <label for="sort-<%= tier.id %>">Sort order</label>
+          <input class="admin-input" id="sort-<%= tier.id %>" type="number" name="sortOrder" value="<%= tier.sort_order %>" step="1" />
+        </div>
+        <div class="admin-field" style="justify-content: end;">
+          <label class="admin-check">
+            <input type="checkbox" name="isActive" <%= tier.is_active ? "checked" : "" %> />
+            Active on the site
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" class="admin-btn">Save <%= tier.name %></button>
+    </form>
+  </section>
+  <% }) %>
+</div>
+
+<section class="admin-card" style="margin-top: 18px;">
+  <div class="admin-card-head">
+    <div>
+      <h2 class="admin-card-title">How commission is calculated</h2>
+    </div>
+  </div>
+  <p class="admin-hint" style="font-size: 13px; line-height: 1.7;">
+    When a registration payment is confirmed, the referrer's <em>current</em> tier rate is
+    stored on the referral and applied to the confirmed registration fee. Changing a rate here
+    affects future confirmations, not commissions already earned. The homepage tier cards read
+    these rates live.
+  </p>
+</section>
+
+<%- include("partials/foot") %>

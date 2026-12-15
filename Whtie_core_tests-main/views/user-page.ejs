@@ -12,9 +12,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/user-page.css" />
+  <link rel="stylesheet" href="/css/site-chrome.css" />
 </head>
 
 <body>
+  <%- include("partials/announcement") %>
   <section class="header">
     <div class="header-content-parent-container">
       <div class="white-core-heading">
@@ -24,6 +26,7 @@
 
       <div class="header-actions">
         <a class="header-nav-link" href="/leaderboard">Leaderboard</a>
+        <a class="header-nav-link" href="/alliances">Teams</a>
         <form class="header-logout-form" action="/logout" method="post">
           <button type="submit" class="header-logout-btn">Log out</button>
         </form>
@@ -38,6 +41,10 @@
 
     <div class="quests option" data-tab="quests">
       <p class="option-txt">Quests</p>
+    </div>
+
+    <div class="team option" data-tab="team">
+      <p class="option-txt">Team</p>
     </div>
 
     <div class="settings option" data-tab="settings">
@@ -380,6 +387,182 @@
     </div>
   </section>
 
+  <section class="team-main page <%= tab === "team" ? "active" : "" %>" data-page="team">
+    <div class="team-parent-container">
+      <% if (team.team) { %>
+      <section class="team-hero-card">
+        <div class="team-hero-head">
+          <div class="team-emblem-big"><%= team.team.emblem %></div>
+          <div class="team-hero-copy">
+            <p class="micro-heading-txt">YOUR ALLIANCE</p>
+            <h1 class="level-title"><%= team.team.name %></h1>
+            <p class="sub-txt">
+              <%= team.team.description || "No team description yet." %>
+            </p>
+            <p class="sub-txt">
+              <%= team.team.member_count %> member<%= team.team.member_count === 1 ? "" : "s" %> ·
+              led by @<%= team.team.owner_username || "unknown" %>
+            </p>
+          </div>
+        </div>
+
+        <div class="team-stat-row">
+          <div class="team-stat">
+            <p class="micro-heading-txt">ALL-TIME RANK</p>
+            <p class="team-stat-value">#<%= team.allTime ? team.allTime.rank : "—" %></p>
+          </div>
+          <div class="team-stat">
+            <p class="micro-heading-txt">MONTHLY RANK</p>
+            <p class="team-stat-value">#<%= team.monthly ? team.monthly.rank : "—" %></p>
+          </div>
+          <div class="team-stat">
+            <p class="micro-heading-txt">ACTIVE REFERRALS</p>
+            <p class="team-stat-value"><%= team.allTime ? team.allTime.referral_count : 0 %></p>
+          </div>
+          <div class="team-stat">
+            <p class="micro-heading-txt">TEAM EARNINGS</p>
+            <p class="team-stat-value">
+              ₦<%= Number(team.allTime ? team.allTime.total_earnings : 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+            </p>
+          </div>
+        </div>
+
+        <div class="team-invite-row">
+          <div>
+            <p class="micro-heading-txt">INVITE CODE</p>
+            <p class="team-invite-code" id="team-invite-code"><%= team.team.invite_code %></p>
+          </div>
+
+          <div class="team-invite-actions">
+            <button type="button" class="quest-btn ghost" data-copy="<%= team.team.invite_code %>">Copy code</button>
+            <a class="quest-btn ghost" href="/alliances/<%= team.team.id %>">Public team page</a>
+
+            <% if (team.isOwner) { %>
+            <form action="/alliances/regenerate-code" method="post">
+              <button type="submit" class="quest-btn ghost" data-confirm="Generate a new invite code? The old code stops working immediately.">New code</button>
+            </form>
+            <% } %>
+
+            <form action="/alliances/leave" method="post" data-confirm="Leave this team? If you own it, ownership passes to the earliest member.">
+              <button type="submit" class="quest-btn ghost team-leave-btn">Leave team</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <div class="team-lower-grid">
+        <section class="team-panel">
+          <div class="quests-section-head">
+            <h2 class="section-heading-txt">Members</h2>
+            <p class="micro-heading-txt"><%= team.members.length %> total</p>
+          </div>
+
+          <div class="team-member-list">
+            <% team.members.forEach((member) => { %>
+            <div class="team-member-row <%= member.id === currentUser.id ? "is-you" : "" %>">
+              <span class="team-member-avatar"><%= member.username.slice(0, 1).toUpperCase() %></span>
+              <div class="team-member-copy">
+                <p class="team-member-name">
+                  <%= member.username %>
+                  <% if (member.id === currentUser.id) { %><span class="you-tag">you</span><% } %>
+                  <% if (member.id === team.team.owner_id) { %><span class="team-owner-tag">owner</span><% } %>
+                </p>
+                <p class="sub-txt"><%= member.tier_name %> · joined <%= member.alliance_joined_at ? new Date(member.alliance_joined_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }) : "—" %></p>
+              </div>
+              <p class="team-member-refs"><%= member.referral_count %> referral<%= Number(member.referral_count) === 1 ? "" : "s" %></p>
+            </div>
+            <% }) %>
+          </div>
+        </section>
+
+        <section class="team-panel">
+          <div class="quests-section-head">
+            <h2 class="section-heading-txt">Monthly race</h2>
+            <a class="mini-board-link" href="/alliances?range=month">Full board</a>
+          </div>
+
+          <div class="mini-board">
+            <% if (team.topTeams.length > 0) { %>
+            <% team.topTeams.forEach((topTeam) => { %>
+            <div class="mini-board-row <%= topTeam.id === team.team.id ? "is-you" : "" %>">
+              <p class="mini-rank"><%= topTeam.rank %></p>
+              <p class="mini-name"><%= topTeam.emblem %> <%= topTeam.name %></p>
+              <p class="mini-earn"><%= topTeam.referral_count %> refs</p>
+            </div>
+            <% }) %>
+            <% } else { %>
+            <p class="sub-txt">No teams on the board yet.</p>
+            <% } %>
+          </div>
+
+          <p class="sub-txt team-note">
+            Team totals add up every member's active referrals. The monthly board resets on the 1st.
+          </p>
+        </section>
+      </div>
+      <% } else { %>
+      <section class="team-hero-card team-empty-hero">
+        <div class="team-emblem-big">⚔️</div>
+        <div class="team-hero-copy">
+          <p class="micro-heading-txt">TEAM BATTLES</p>
+          <h1 class="level-title">No team yet</h1>
+          <p class="sub-txt">
+            Create an alliance or join one with an invite code. Team totals combine every
+            member's active referrals, so the whole squad climbs together.
+          </p>
+        </div>
+      </section>
+
+      <div class="team-lower-grid">
+        <section class="team-panel">
+          <h2 class="section-heading-txt">Create a team</h2>
+          <p class="sub-txt">You become the owner and get an invite code to share.</p>
+
+          <form class="team-form" action="/alliances/create" method="post">
+            <div class="team-form-row">
+              <input class="team-input team-input-emblem" type="text" name="emblem" maxlength="8" placeholder="⚔️" aria-label="Team emblem" />
+              <input class="team-input" type="text" name="name" minlength="3" maxlength="40" placeholder="Team name" required />
+            </div>
+            <textarea class="team-input team-textarea" name="description" maxlength="160" placeholder="Short description (optional)"></textarea>
+            <button type="submit" class="quest-btn">Create team</button>
+          </form>
+        </section>
+
+        <section class="team-panel">
+          <h2 class="section-heading-txt">Join with a code</h2>
+          <p class="sub-txt">Ask a team member for their 8-character invite code.</p>
+
+          <form class="team-form" action="/alliances/join" method="post">
+            <input class="team-input team-code-input" type="text" name="code" minlength="4" maxlength="16" placeholder="INVITE CODE" autocomplete="off" required />
+            <button type="submit" class="quest-btn">Join team</button>
+          </form>
+        </section>
+      </div>
+
+      <section class="team-panel">
+        <div class="quests-section-head">
+          <h2 class="section-heading-txt">Top teams this month</h2>
+          <a class="mini-board-link" href="/alliances">All teams</a>
+        </div>
+
+        <div class="mini-board">
+          <% if (team.topTeams.length > 0) { %>
+          <% team.topTeams.forEach((topTeam) => { %>
+          <div class="mini-board-row">
+            <p class="mini-rank"><%= topTeam.rank %></p>
+            <p class="mini-name"><%= topTeam.emblem %> <%= topTeam.name %></p>
+            <p class="mini-earn"><%= topTeam.referral_count %> refs</p>
+          </div>
+          <% }) %>
+          <% } else { %>
+          <p class="sub-txt">No teams yet — yours could be first.</p>
+          <% } %>
+        </div>
+      </section>
+      <% } %>
+    </div>
+  </section>
+
   <section class="action-container">
     <p class="exit-btn">X</p>
 
@@ -519,6 +702,26 @@
                 <p class="info-heading">Tier Plan</p>
                 <p class="info-text"><%= currentUser.tier_name %></p>
               </div>
+              <div class="info-box">
+                <p class="info-heading">Email</p>
+                <p class="info-text"><%= currentUser.email || "Not set" %></p>
+              </div>
+            </div>
+            <div class="personal-info-row">
+              <div class="info-box">
+                <p class="info-heading">Payout bank</p>
+                <p class="info-text"><%= currentUser.payout_bank_name || "Not set" %></p>
+              </div>
+              <div class="info-box">
+                <p class="info-heading">Account number</p>
+                <p class="info-text"><%= currentUser.payout_account_number || "Not set" %></p>
+              </div>
+            </div>
+            <div class="personal-info-row">
+              <div class="info-box">
+                <p class="info-heading">Account name</p>
+                <p class="info-text"><%= currentUser.payout_account_name || "Not set" %></p>
+              </div>
             </div>
           </div>
 
@@ -546,6 +749,29 @@
           <div class="account-settings update-withdrawal-account-container modify" data-action="payout-account">
             <p class="settings-text">Update Withdrawal account</p>
           </div>
+        </div>
+      </div>
+
+      <div class="settings-box">
+        <div class="section-heading-container">
+          <h1 class="section-heading-txt">Security</h1>
+        </div>
+        <div class="account-settings-content-container">
+          <form class="security-form" action="/settings/send-reset" method="post">
+            <div class="security-copy">
+              <p class="settings-text">Email password reset link</p>
+              <p class="sub-txt">Sends a secure link to <%= currentUser.email || "your email" %> to choose a new password.</p>
+            </div>
+            <button type="submit" class="quest-btn ghost">Send link</button>
+          </form>
+
+          <form class="security-form" action="/settings/sign-out-all" method="post" data-confirm="Sign out of every device, including this one?">
+            <div class="security-copy">
+              <p class="settings-text">Sign out of all devices</p>
+              <p class="sub-txt">Ends every active session on your account, including this browser.</p>
+            </div>
+            <button type="submit" class="quest-btn ghost">Sign out all</button>
+          </form>
         </div>
       </div>
 

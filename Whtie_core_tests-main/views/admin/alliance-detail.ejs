@@ -1,0 +1,136 @@
+<%- include("partials/head", { title: team.name }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow"><a href="/admin/alliances">← All teams</a></p>
+    <h1 class="admin-title"><%= team.emblem %> <%= team.name %></h1>
+    <p class="admin-subtitle">
+      Created <%= fmt(team.created_at) %> · invite code <span class="admin-code"><%= team.invite_code %></span>
+    </p>
+  </div>
+  <div class="admin-head-actions">
+    <a class="admin-btn-ghost" href="/alliances/<%= team.id %>" target="_blank" rel="noopener">View public page ↗</a>
+  </div>
+</header>
+
+<div class="admin-split">
+  <div class="admin-grid">
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Team details</h2>
+          <p class="admin-card-note">Rename the team or move ownership to another member.</p>
+        </div>
+      </div>
+
+      <form class="admin-form" action="/admin/alliances/<%= team.id %>" method="post">
+        <div class="admin-grid admin-grid-2">
+          <div class="admin-field">
+            <label for="name">Team name</label>
+            <input class="admin-input" id="name" name="name" value="<%= team.name %>" maxlength="40" required />
+          </div>
+          <div class="admin-field">
+            <label for="emblem">Emblem</label>
+            <input class="admin-input" id="emblem" name="emblem" value="<%= team.emblem %>" maxlength="8" />
+          </div>
+        </div>
+
+        <div class="admin-field">
+          <label for="description">Description</label>
+          <textarea class="admin-textarea" id="description" name="description" maxlength="160"><%= team.description %></textarea>
+        </div>
+
+        <div class="admin-field">
+          <label for="ownerId">Owner</label>
+          <select class="admin-select" id="ownerId" name="ownerId">
+            <% members.forEach((member) => { %>
+            <option value="<%= member.id %>" <%= member.id === team.owner_id ? "selected" : "" %>>@<%= member.username %><%= member.id === team.owner_id ? " (current)" : "" %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <button type="submit" class="admin-btn">Save team</button>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Members</h2>
+          <p class="admin-card-note"><%= members.length %> member<%= members.length === 1 ? "" : "s" %></p>
+        </div>
+      </div>
+
+      <% if (members.length) { %>
+      <div class="admin-table-wrap">
+        <table class="admin-table" style="min-width: 680px;">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Tier</th>
+              <th class="num">Referrals</th>
+              <th class="num">Earned</th>
+              <th>Joined team</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% members.forEach((member) => { %>
+            <tr>
+              <td>
+                <a href="/admin/users/<%= member.id %>">@<%= member.username %></a>
+                <% if (member.id === team.owner_id) { %><span class="admin-badge">owner</span><% } %>
+                <% if (member.suspended_at) { %><span class="admin-badge admin-badge-suspended">suspended</span><% } %>
+                <p class="admin-muted admin-small"><%= member.email %></p>
+              </td>
+              <td class="admin-small"><%= member.tier_name %></td>
+              <td class="num"><%= member.referral_count %></td>
+              <td class="num">₦<%= money(member.total_earned) %></td>
+              <td class="admin-small admin-nowrap"><%= fmt(member.alliance_joined_at) %></td>
+              <td>
+                <form action="/admin/alliances/<%= team.id %>/remove-member" method="post" data-confirm="Remove @<%= member.username %> from this team?">
+                  <input type="hidden" name="memberId" value="<%= member.id %>" />
+                  <button type="submit" class="admin-btn-danger admin-btn-sm">Remove</button>
+                </form>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } else { %>
+      <p class="admin-empty">This team has no members.</p>
+      <% } %>
+    </section>
+  </div>
+
+  <div class="admin-grid">
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Team snapshot</h2>
+        </div>
+      </div>
+      <div class="admin-list">
+        <div class="admin-list-row"><span>Members</span><strong><%= members.length %></strong></div>
+        <div class="admin-list-row"><span>Invite code</span><span class="admin-code"><%= team.invite_code %></span></div>
+        <div class="admin-list-row"><span>Owner</span><span>@<%= team.owner_username || "—" %></span></div>
+        <div class="admin-list-row"><span>Owner profile</span><a href="/admin/users/<%= team.owner_id %>">Open owner</a></div>
+      </div>
+    </section>
+
+    <section class="admin-card admin-danger-zone">
+      <div class="admin-card-head">
+        <div>
+          <h2 class="admin-card-title">Delete team</h2>
+          <p class="admin-card-note">Members are detached and can create or join another team.</p>
+        </div>
+      </div>
+      <form action="/admin/alliances/<%= team.id %>/delete" method="post" data-confirm="Delete <%= team.name %> and detach all members?">
+        <button type="submit" class="admin-btn-danger">Delete team</button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<%- include("partials/foot") %>

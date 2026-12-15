@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>White Core | Team battles</title>
+  <meta name="description" content="Alliances compete for the top team spot. Join a team, recruit together and climb the White Core team leaderboard." />
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/alliances.css" />
+  <link rel="stylesheet" href="/css/site-chrome.css" />
+</head>
+
+<body>
+  <%- include("partials/announcement") %>
+  <section class="header">
+    <div class="header-content-parent-container">
+      <a class="white-core-heading" href="/">
+        <img class="white-core-small-icon" src="/images/white-core-small-img.png" alt="White Core Logo" />
+        <h2 class="White-core-heading-text">White Core</h2>
+      </a>
+
+      <div class="board-nav">
+        <a class="board-nav-link" href="/">Home</a>
+        <a class="board-nav-link" href="/leaderboard">Leaderboard</a>
+        <% if (signedIn) { %>
+        <a class="board-nav-link" href="/user-page?tab=team">My team</a>
+        <a class="board-nav-link" href="/user-page">Dashboard</a>
+        <% } else { %>
+        <a class="board-nav-link board-nav-cta" href="/register">Get Started</a>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <main class="board-main">
+    <section class="board-hero">
+      <p class="micro-heading-txt">ALLIANCES</p>
+      <h1 class="board-title">Team battles</h1>
+      <p class="board-subtitle">
+        Teams pool their active referrals and fight for the top of the board. Create an alliance,
+        share the invite code and climb together<% if (range === "month") { %> — this view counts referrals
+        activated since the 1st<% } %>.
+      </p>
+
+      <div class="range-toggle" role="tablist" aria-label="Team leaderboard range">
+        <a class="range-btn <%= range === 'all' ? 'active' : '' %>" href="/alliances?range=all" role="tab" aria-selected="<%= range === 'all' %>">All time</a>
+        <a class="range-btn <%= range === 'month' ? 'active' : '' %>" href="/alliances?range=month" role="tab" aria-selected="<%= range === 'month' %>">This month</a>
+      </div>
+    </section>
+
+    <% if (rows.length > 0) { %>
+    <section class="podium" aria-label="Top three teams">
+      <% [rows[1], rows[0], rows[2]].filter(Boolean).forEach((team) => { %>
+      <article class="podium-card place-<%= team.rank %>">
+        <div class="podium-avatar team"><%= team.emblem %></div>
+        <p class="podium-rank">#<%= team.rank %></p>
+        <p class="podium-name"><a href="/alliances/<%= team.id %>"><%= team.name %></a></p>
+        <p class="podium-tier"><%= team.member_count %> member<%= team.member_count === 1 ? "" : "s" %></p>
+        <p class="podium-earnings"><%= team.referral_count %></p>
+        <p class="podium-refs">active referral<%= team.referral_count === 1 ? "" : "s" %></p>
+        <% if (range === "month" && team.movement !== null) { %>
+        <p class="podium-move">
+          <% if (team.movement > 0) { %>▲ <%= team.movement %> vs all-time
+          <% } else if (team.movement < 0) { %>▼ <%= Math.abs(team.movement) %> vs all-time
+          <% } else { %>● level with all-time<% } %>
+        </p>
+        <% } %>
+      </article>
+      <% }) %>
+    </section>
+
+    <div class="board-layout">
+      <section class="board-table-card">
+        <div class="board-table-head">
+          <h2 class="section-heading-txt">Team ranking</h2>
+          <p class="micro-heading-txt"><%= totalTeams %> team<%= totalTeams === 1 ? "" : "s" %></p>
+        </div>
+
+        <div class="board-table-scroll">
+          <table class="board-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Team</th>
+                <th>Members</th>
+                <th>Active referrals</th>
+                <th><%= range === "month" ? "Earned this month" : "Total earned" %></th>
+                <% if (range === "month") { %><th>Form</th><% } %>
+              </tr>
+            </thead>
+            <tbody>
+              <% rows.forEach((team) => { %>
+              <tr class="<%= viewerTeam && team.id === viewerTeam.id ? 'is-you' : '' %>">
+                <td class="rank-cell">
+                  <span class="rank-badge rank-<%= team.rank %>"><%= team.rank %></span>
+                </td>
+                <td class="player-cell">
+                  <span class="player-avatar team"><%= team.emblem %></span>
+                  <span class="player-name"><a href="/alliances/<%= team.id %>"><%= team.name %></a></span>
+                  <% if (viewerTeam && team.id === viewerTeam.id) { %><span class="you-tag">your team</span><% } %>
+                </td>
+                <td class="num-cell"><%= team.member_count %></td>
+                <td class="num-cell"><%= team.referral_count %></td>
+                <td class="earn-cell"><span class="naira">₦</span><%= team.earnings %></td>
+                <% if (range === "month") { %>
+                <td class="move-cell">
+                  <% if (team.movement === null) { %>
+                  <span class="move flat">new</span>
+                  <% } else if (team.movement > 0) { %>
+                  <span class="move up">↑ <%= team.movement %></span>
+                  <% } else if (team.movement < 0) { %>
+                  <span class="move down">↓ <%= Math.abs(team.movement) %></span>
+                  <% } else { %>
+                  <span class="move flat">—</span>
+                  <% } %>
+                </td>
+                <% } %>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="board-note">
+          <% if (range === "month") { %>
+          This month counts referrals that activated since the 1st (Lagos time) and the commission
+          they generated. "Form" compares the team's monthly rank with its all-time rank.
+          <% } else { %>
+          All-time totals sum every member's active referrals and confirmed referral commissions.
+          <% } %>
+        </p>
+      </section>
+
+      <aside class="board-side">
+        <% if (viewerTeam) { %>
+        <section class="your-card">
+          <p class="micro-heading-txt">YOUR TEAM</p>
+          <div class="your-rank-row">
+            <p class="your-rank"><%= viewerTeam.emblem %></p>
+            <div>
+              <p class="your-name"><a href="/alliances/<%= viewerTeam.id %>"><%= viewerTeam.name %></a></p>
+              <p class="sub-txt"><%= viewerTeam.member_count %> member<%= viewerTeam.member_count === 1 ? "" : "s" %></p>
+            </div>
+          </div>
+
+          <div class="your-stats">
+            <div class="your-stat">
+              <p class="your-stat-label">All-time rank</p>
+              <p class="your-stat-value">#<%= viewerTeam.all_rank || "—" %></p>
+            </div>
+            <div class="your-stat">
+              <p class="your-stat-label">Monthly rank</p>
+              <p class="your-stat-value">#<%= viewerTeam.month_rank || "—" %></p>
+            </div>
+            <div class="your-stat">
+              <p class="your-stat-label">Active referrals</p>
+              <p class="your-stat-value"><%= viewerTeam.all_referrals %></p>
+            </div>
+          </div>
+
+          <a class="your-cta" href="/user-page?tab=team">Manage your team</a>
+        </section>
+        <% } else { %>
+        <section class="your-card join-card">
+          <p class="micro-heading-txt">YOUR ALLIANCE AWAITS</p>
+          <p class="join-title"><%= signedIn ? "You are not in a team yet" : "Build a team and climb together" %></p>
+          <p class="sub-txt">
+            Create a team, share the invite code with your friends and combine your active
+            referrals. Team totals decide the board.
+          </p>
+          <a class="your-cta" href="<%= signedIn ? '/user-page?tab=team' : '/register' %>"><%= signedIn ? "Create or join a team" : "Start earning" %></a>
+        </section>
+        <% } %>
+
+        <section class="how-card">
+          <p class="micro-heading-txt">HOW TEAM BATTLES WORK</p>
+          <ul class="how-list">
+            <li>Create a team from your dashboard Team tab.</li>
+            <li>Share the 8-character invite code with friends.</li>
+            <li>Every active referral your members earn counts for the team.</li>
+            <li>The monthly board resets on the 1st, so every team can fight again.</li>
+          </ul>
+          <a class="how-link" href="/leaderboard">See the individual board →</a>
+        </section>
+      </aside>
+    </div>
+    <% } else { %>
+    <section class="board-empty">
+      <p class="section-heading-txt">No team battles yet</p>
+      <p class="sub-txt">The first alliance to activate referrals takes the top spot.</p>
+      <a class="your-cta" href="<%= signedIn ? '/user-page?tab=team' : '/register' %>">Create the first team</a>
+    </section>
+    <% } %>
+  </main>
+
+  <footer class="board-footer">
+    <p class="sub-txt">White Core · Your Network. Your Growth.</p>
+  </footer>
+</body>
+
+</html>

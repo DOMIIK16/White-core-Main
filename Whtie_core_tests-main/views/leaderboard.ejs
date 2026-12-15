@@ -13,9 +13,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/leaderboard.css" />
+  <link rel="stylesheet" href="/css/site-chrome.css" />
 </head>
 
 <body>
+  <%- include("partials/announcement") %>
   <section class="header">
     <div class="header-content-parent-container">
       <a class="white-core-heading" href="/">
@@ -25,6 +27,7 @@
 
       <div class="board-nav">
         <a class="board-nav-link" href="/">Home</a>
+        <a class="board-nav-link" href="/alliances">Teams</a>
         <% if (signedIn) { %>
         <a class="board-nav-link" href="/user-page">Dashboard</a>
         <% } else { %>

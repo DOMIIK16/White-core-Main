@@ -1,0 +1,5 @@
+<% if (locals.site && site.announcement && site.announcement.enabled && site.announcement.message) { %>
+<div class="site-announcement site-announcement-<%= site.announcement.tone || 'info' %>" role="status">
+  <p><%= site.announcement.message %></p>
+</div>
+<% } %>

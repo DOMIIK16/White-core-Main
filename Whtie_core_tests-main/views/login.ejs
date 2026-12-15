@@ -10,9 +10,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/user-entrance.css" />
+  <link rel="stylesheet" href="/css/site-chrome.css" />
 </head>
 
 <body>
+  <%- include("partials/announcement") %>
   <section class="form-section">
     <div class="user-details-container">
       <div class="user-details-container-heading">
@@ -20,6 +22,9 @@
       </div>
 
       <div class="user-details-parent-container">
+        <% if (locals.flash) { %>
+        <p class="form-success" role="status"><%= flash.message %></p>
+        <% } %>
         <% if (locals.error) { %>
         <p class="form-error" role="alert"><%= error %></p>
         <% } %>
@@ -36,7 +41,7 @@
         </form>
 
         <div class="change-of-action-container">
-          <a href="/feedback" class="change-of-action-link">Forgotten password? Contact support</a>
+          <a href="/forgot-password" class="change-of-action-link">Forgotten password?</a>
 
           <p class="change-of-action-txt">
             Not yet registered?

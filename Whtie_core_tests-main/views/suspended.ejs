@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account suspended · White Core</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/site-chrome.css" />
+</head>
+
+<body>
+  <main class="status-page">
+    <section class="status-card">
+      <img src="/images/white-core-small-img.png" alt="White Core" />
+      <p class="status-eyebrow">Account access paused</p>
+      <h1 class="status-title">This account is suspended</h1>
+      <p class="status-text">
+        <%= reason || "An operator has paused access to this account. Contact support if you think this is a mistake." %>
+      </p>
+      <div class="status-actions">
+        <% if (locals.site && site.support && site.support.email) { %>
+        <a class="status-btn" href="mailto:<%= site.support.email %>">Contact support</a>
+        <% } %>
+        <form action="/logout" method="post">
+          <button type="submit" class="status-btn status-btn-ghost">Sign out</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</body>
+
+</html>

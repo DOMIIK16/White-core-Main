@@ -1,0 +1,74 @@
+<%- include("partials/head", { title: "Teams" }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">Alliances</p>
+    <h1 class="admin-title">Teams</h1>
+    <p class="admin-subtitle">
+      Team battles rank alliances by their members' active referrals. Open a team to rename it,
+      transfer ownership, remove a member or delete it.
+    </p>
+  </div>
+</header>
+
+<section class="admin-grid admin-grid-2">
+  <article class="kpi">
+    <p class="kpi-label">Teams</p>
+    <p class="kpi-value"><%= stats.teams %></p>
+    <p class="kpi-sub">Alliances created</p>
+  </article>
+  <article class="kpi">
+    <p class="kpi-label">Team members</p>
+    <p class="kpi-value"><%= stats.members %></p>
+    <p class="kpi-sub">Users currently in a team</p>
+  </article>
+</section>
+
+<section class="admin-card" style="margin-top: 18px;">
+  <div class="admin-card-head">
+    <div>
+      <h2 class="admin-card-title">All teams</h2>
+      <p class="admin-card-note"><%= alliances.length %> total</p>
+    </div>
+  </div>
+
+  <% if (alliances.length) { %>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Team</th>
+          <th>Owner</th>
+          <th class="num">Members</th>
+          <th class="num">Active referrals</th>
+          <th>Invite code</th>
+          <th>Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% alliances.forEach((team) => { %>
+        <tr>
+          <td>
+            <a href="/admin/alliances/<%= team.id %>"><%= team.emblem %> <%= team.name %></a>
+            <% if (team.description) { %>
+            <p class="admin-muted admin-small"><%= team.description %></p>
+            <% } %>
+          </td>
+          <td class="admin-small"><%= team.owner_username ? `@${team.owner_username}` : "—" %></td>
+          <td class="num"><%= team.member_count %></td>
+          <td class="num"><%= team.referral_count %></td>
+          <td><span class="admin-code"><%= team.invite_code %></span></td>
+          <td class="admin-small admin-nowrap"><%= fmt(team.created_at) %></td>
+          <td><a class="admin-btn-ghost admin-btn-sm" href="/admin/alliances/<%= team.id %>">Manage</a></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } else { %>
+  <p class="admin-empty">No teams have been created yet.</p>
+  <% } %>
+</section>
+
+<%- include("partials/foot") %>

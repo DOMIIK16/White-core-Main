@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= team.name %> · White Core teams</title>
+  <meta name="description" content="<%= team.name %> on the White Core team leaderboard." />
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Teachers:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/alliances.css" />
+  <link rel="stylesheet" href="/css/site-chrome.css" />
+</head>
+
+<body>
+  <%- include("partials/announcement") %>
+  <section class="header">
+    <div class="header-content-parent-container">
+      <a class="white-core-heading" href="/">
+        <img class="white-core-small-icon" src="/images/white-core-small-img.png" alt="White Core Logo" />
+        <h2 class="White-core-heading-text">White Core</h2>
+      </a>
+
+      <div class="board-nav">
+        <a class="board-nav-link" href="/alliances">All teams</a>
+        <a class="board-nav-link" href="/leaderboard">Leaderboard</a>
+        <% if (signedIn) { %>
+        <a class="board-nav-link" href="/user-page?tab=team">My team</a>
+        <% } else { %>
+        <a class="board-nav-link board-nav-cta" href="/register">Get Started</a>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <main class="board-main team-detail-main">
+    <section class="team-hero">
+      <div class="team-hero-emblem"><%= team.emblem %></div>
+      <div class="team-hero-copy">
+        <p class="micro-heading-txt">TEAM PROFILE</p>
+        <h1 class="board-title"><%= team.name %></h1>
+        <p class="board-subtitle"><%= team.description || "An alliance competing on the White Core team board." %></p>
+
+        <div class="team-badges">
+          <span class="team-badge">#<%= team.rank %> all-time</span>
+          <% if (monthly) { %>
+          <span class="team-badge">#<%= monthly.rank %> this month</span>
+          <% } %>
+          <span class="team-badge"><%= team.member_count %> member<%= team.member_count === 1 ? "" : "s" %></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="team-stat-grid">
+      <article class="team-stat">
+        <p class="micro-heading-txt">ACTIVE REFERRALS</p>
+        <p class="team-stat-value"><%= team.referral_count %></p>
+        <p class="sub-txt">All-time team total</p>
+      </article>
+      <article class="team-stat">
+        <p class="micro-heading-txt">TEAM EARNINGS</p>
+        <p class="team-stat-value"><span class="naira">₦</span><%= teamEarnings %></p>
+        <p class="sub-txt">Confirmed commissions</p>
+      </article>
+      <article class="team-stat">
+        <p class="micro-heading-txt">THIS MONTH</p>
+        <p class="team-stat-value"><%= monthly ? monthly.referral_count : 0 %></p>
+        <p class="sub-txt"><%= monthly ? `₦${Number(monthly.total_earnings).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "No activity yet" %> earned this month</p>
+      </article>
+    </section>
+
+    <div class="board-layout">
+      <section class="board-table-card">
+        <div class="board-table-head">
+          <h2 class="section-heading-txt">Members</h2>
+          <p class="micro-heading-txt"><%= members.length %> total</p>
+        </div>
+
+        <div class="board-table-scroll">
+          <table class="board-table">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Tier</th>
+                <th>Active referrals</th>
+                <th>Earned</th>
+                <th>Joined team</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% members.forEach((member) => { %>
+              <tr>
+                <td class="player-cell">
+                  <span class="player-avatar"><%= member.username.slice(0, 1).toUpperCase() %></span>
+                  <span class="player-name"><%= member.username %></span>
+                </td>
+                <td><span class="tier-pill <%= member.tier_slug === 'tier2' ? 'silver' : '' %>"><%= member.tier_slug === "tier2" ? "♛" : "★" %> <%= member.tier_name %></span></td>
+                <td class="num-cell"><%= member.referral_count %></td>
+                <td class="earn-cell"><span class="naira">₦</span><%= Number(member.total_earned).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+                <td class="num-cell"><%= member.alliance_joined_at ? new Date(member.alliance_joined_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }) : "—" %></td>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="board-side">
+        <section class="your-card">
+          <p class="micro-heading-txt">JOIN THIS TEAM</p>
+          <p class="join-title">Teamwork compounds.</p>
+          <p class="sub-txt">
+            <% if (viewerInTeam) { %>
+            You are already part of this team. Manage your invite code and roster from the
+            dashboard.
+            <% } else { %>
+            Ask a member for the 8-character invite code, then join from your dashboard Team tab.
+            <% } %>
+          </p>
+          <a class="your-cta" href="<%= signedIn ? '/user-page?tab=team' : '/register' %>"><%= viewerInTeam ? "Manage my team" : signedIn ? "Open my team tab" : "Create an account" %></a>
+        </section>
+
+        <section class="how-card">
+          <p class="micro-heading-txt">TEAM RULES</p>
+          <ul class="how-list">
+            <li>One team per account.</li>
+            <li>Active referrals only — pending sign-ups do not count.</li>
+            <li>The monthly board resets on the 1st.</li>
+            <li>Owners can rotate the invite code if it leaks.</li>
+          </ul>
+          <a class="how-link" href="/alliances?range=month">See the monthly race →</a>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="board-footer">
+    <p class="sub-txt">White Core · Your Network. Your Growth.</p>
+  </footer>
+</body>
+
+</html>

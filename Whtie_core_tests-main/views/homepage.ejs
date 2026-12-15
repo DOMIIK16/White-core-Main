@@ -16,9 +16,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/homepage.css" />
+  <link rel="stylesheet" href="/css/site-chrome.css" />
 </head>
 
 <body>
+  <%
+  const hero = (site && site.hero) || {
+    badge: "Get-Paid-To-Platform",
+    headline: "Refer friends and earn massive rewards",
+    tagline: "Your Network. Your Growth.",
+  };
+  const tierOne = tiers[0] || { name: "Member", commission_rate: 0.6 };
+  const tierTwo = tiers[1] || { name: "Silver", commission_rate: 0.7 };
+  const rateOne = Math.round(Number(tierOne.commission_rate) * 100);
+  const rateTwo = Math.round(Number(tierTwo.commission_rate) * 100);
+  const rateGap = Math.max(0, rateTwo - rateOne);
+  %>
+  <%- include("partials/announcement") %>
   <section class="header">
     <div class="header-content-parent-container">
       <div class="white-core-heading">
@@ -28,6 +42,7 @@
 
       <div class="user-actions-container">
         <a class="home-nav-link" href="/leaderboard">Leaderboard</a>
+        <a class="home-nav-link" href="/alliances">Teams</a>
         <form action="/register" method="GET">
           <button class="get-started-btn register top-get-started-btn">
             <p class="get-started-btn-txt">Get Started</p>
@@ -42,16 +57,16 @@
       <div class="hero-txts-container">
         <div class="get-paid-to-container">
           <div class="get-paid-to-txt-container">
-            <p class="get-paid-to-txt">Get-Paid-To-Platform</p>
+            <p class="get-paid-to-txt"><%= hero.badge %></p>
           </div>
         </div>
 
         <div class="hero-heading-txt-container">
           <h1 class="hero-heading-txt">
-            Refer friends and earn massive rewards
+            <%= hero.headline %>
           </h1>
           <p class="sub-txt">
-            Your Network. Your Growth.
+            <%= hero.tagline %>
           </p>
         </div>
 
@@ -166,12 +181,12 @@
 
           <div class="tier-heading">
             <p class="tier-name">Tier 1</p>
-            <p class="tier-label">Member</p>
+            <p class="tier-label"><%= tierOne.name %></p>
           </div>
 
           <div class="tier-rate">
             <p class="rate-label">EARNING RATE</p>
-            <p class="rate-value">60%</p>
+            <p class="rate-value"><%= rateOne %>%</p>
           </div>
         </div>
         <div class="tier-details">
@@ -179,7 +194,7 @@
             <h3>Benefits</h3>
             <ul>
               <li>Access to Leadership Boards.</li>
-              <li>60% referral commission.</li>
+              <li><%= rateOne %>% referral commission.</li>
               <li>Referral Documentation.</li>
               <li>Referral Activity Tracking.</li>
             </ul>
@@ -200,11 +215,11 @@
           <p class="tier-badge silver">♛</p>
           <div class="tier-heading">
             <p class="tier-name">Tier 2</p>
-            <p class="tier-label">Silver</p>
+            <p class="tier-label"><%= tierTwo.name %></p>
           </div>
           <div class="tier-rate">
             <p class="rate-label">EARNING RATE</p>
-            <p class="rate-value">70%</p>
+            <p class="rate-value"><%= rateTwo %>%</p>
           </div>
         </div>
         <div class="tier-details">
@@ -212,7 +227,7 @@
             <h3>Benefits</h3>
             <ul>
               <li>Higher priority on the leadership boards.</li>
-              <li>Higher earning rate (10% increase).</li>
+              <li><%= rateTwo %>% earning rate<% if (rateGap > 0) { %> (<%= rateGap %>% increase)<% } %>.</li>
               <li>Eye-catching referral documentation.</li>
               <li>Referral Activity Tracking.</li>
             </ul>

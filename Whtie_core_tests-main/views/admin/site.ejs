@@ -1,0 +1,215 @@
+<%- include("partials/head", { title: "Site settings" }) %>
+
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">Site</p>
+    <h1 class="admin-title">Site settings</h1>
+    <p class="admin-subtitle">
+      Publish announcements, change the homepage hero, pause registration, adjust the payout
+      threshold and configure operator alerts. Changes go live within 15 seconds.
+    </p>
+  </div>
+</header>
+
+<div class="admin-grid admin-grid-2">
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Announcement banner</h2>
+        <p class="admin-card-note">Shown at the top of the public pages.</p>
+      </div>
+      <span class="admin-badge <%= settings.announcement.enabled ? 'admin-badge-active' : '' %>"><%= settings.announcement.enabled ? "Live" : "Off" %></span>
+    </div>
+
+    <form class="admin-form" action="/admin/site/announcement" method="post">
+      <label class="admin-check">
+        <input type="checkbox" name="enabled" <%= settings.announcement.enabled ? "checked" : "" %> />
+        Show the announcement
+      </label>
+
+      <div class="admin-field">
+        <label for="announcement-message">Message</label>
+        <textarea class="admin-textarea" id="announcement-message" name="message" maxlength="280" placeholder="e.g. Double XP weekend starts Friday."><%= settings.announcement.message %></textarea>
+      </div>
+
+      <div class="admin-field">
+        <label for="announcement-tone">Tone</label>
+        <select class="admin-select" id="announcement-tone" name="tone">
+          <% [["info", "Info"], ["success", "Success"], ["warning", "Warning"]].forEach(([value, label]) => { %>
+          <option value="<%= value %>" <%= settings.announcement.tone === value ? "selected" : "" %>><%= label %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <button type="submit" class="admin-btn">Save announcement</button>
+    </form>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Homepage hero</h2>
+        <p class="admin-card-note">The first words visitors read.</p>
+      </div>
+    </div>
+
+    <form class="admin-form" action="/admin/site/hero" method="post">
+      <div class="admin-field">
+        <label for="hero-badge">Badge</label>
+        <input class="admin-input" id="hero-badge" name="badge" value="<%= settings.hero.badge %>" maxlength="40" />
+      </div>
+      <div class="admin-field">
+        <label for="hero-headline">Headline</label>
+        <input class="admin-input" id="hero-headline" name="headline" value="<%= settings.hero.headline %>" maxlength="120" required />
+      </div>
+      <div class="admin-field">
+        <label for="hero-tagline">Tagline</label>
+        <input class="admin-input" id="hero-tagline" name="tagline" value="<%= settings.hero.tagline %>" maxlength="120" />
+      </div>
+      <button type="submit" class="admin-btn">Save hero</button>
+    </form>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Support contacts</h2>
+        <p class="admin-card-note">Used on help and contact surfaces.</p>
+      </div>
+    </div>
+
+    <form class="admin-form" action="/admin/site/support" method="post">
+      <div class="admin-field">
+        <label for="support-email">Support email</label>
+        <input class="admin-input" id="support-email" type="email" name="email" value="<%= settings.support.email %>" maxlength="160" />
+      </div>
+      <div class="admin-field">
+        <label for="support-whatsapp">WhatsApp number or link</label>
+        <input class="admin-input" id="support-whatsapp" name="whatsapp" value="<%= settings.support.whatsapp %>" maxlength="40" placeholder="+234..." />
+      </div>
+      <button type="submit" class="admin-btn">Save support contacts</button>
+    </form>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Registration</h2>
+        <p class="admin-card-note">Close registration without taking the site down.</p>
+      </div>
+      <span class="admin-badge <%= settings.registration.open ? 'admin-badge-active' : 'admin-badge-failed' %>"><%= settings.registration.open ? "Open" : "Closed" %></span>
+    </div>
+
+    <form class="admin-form" action="/admin/site/registration" method="post">
+      <label class="admin-check">
+        <input type="checkbox" name="open" <%= settings.registration.open ? "checked" : "" %> />
+        Registration is open
+      </label>
+      <div class="admin-field">
+        <label for="closed-message">Message while closed</label>
+        <textarea class="admin-textarea" id="closed-message" name="closedMessage" maxlength="280"><%= settings.registration.closed_message %></textarea>
+      </div>
+      <button type="submit" class="admin-btn">Save registration state</button>
+    </form>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Withdrawal minimum</h2>
+        <p class="admin-card-note">The smallest amount a user can request.</p>
+      </div>
+    </div>
+
+    <form class="admin-form" action="/admin/site/withdrawal" method="post">
+      <div class="admin-field">
+        <label for="withdrawal-minimum">Minimum (NGN)</label>
+        <input class="admin-input" id="withdrawal-minimum" type="number" name="minimum" value="<%= Number(settings.withdrawal.minimum).toFixed(2) %>" min="100" max="10000000" step="0.01" required />
+      </div>
+      <p class="admin-hint">Falls back to the <span class="admin-mono">WITHDRAWAL_MIN</span> environment value if this is missing.</p>
+      <button type="submit" class="admin-btn">Save minimum</button>
+    </form>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card-head">
+      <div>
+        <h2 class="admin-card-title">Admin credentials</h2>
+        <p class="admin-card-note">Account used for this console.</p>
+      </div>
+    </div>
+
+    <div class="admin-list">
+      <div class="admin-list-row"><span>Admin email</span><span class="admin-mono"><%= adminEmail %></span></div>
+      <div class="admin-list-row"><span>Default credentials</span><span class="admin-badge <%= defaultCredentials ? 'admin-badge-failed' : 'admin-badge-active' %>"><%= defaultCredentials ? "In use" : "Overridden" %></span></div>
+      <div class="admin-list-row"><span>Session length</span><span>8 hours</span></div>
+    </div>
+    <p class="admin-hint" style="margin-top: 12px;">
+      Set <span class="admin-mono">ADMIN_EMAIL</span> and
+      <span class="admin-mono">ADMIN_PASSWORD</span> in the hosting environment to replace the
+      built-in login. Keep <span class="admin-mono">SESSION_SECRET</span> long and random.
+    </p>
+  </section>
+</div>
+
+<section class="admin-card" style="margin-top: 18px;">
+  <div class="admin-card-head">
+    <div>
+      <h2 class="admin-card-title">Operator alerts</h2>
+      <p class="admin-card-note">
+        Telegram: <%= alerts.telegram ? "ready" : "not configured" %> ·
+        Email: <%= alerts.email ? "ready" : "not configured" %>
+      </p>
+    </div>
+    <form action="/admin/alerts/test" method="post">
+      <button type="submit" class="admin-btn-ghost admin-btn-sm">Send test alert</button>
+    </form>
+  </div>
+
+  <form class="admin-form" action="/admin/site/alerts" method="post">
+    <div class="admin-grid admin-grid-2">
+      <div class="admin-card" style="box-shadow: none;">
+        <p class="admin-section-title">Telegram</p>
+        <div class="admin-field">
+          <label for="telegram-token">Bot token</label>
+          <input class="admin-input" id="telegram-token" type="password" name="telegramBotToken" autocomplete="new-password" placeholder="<%= alerts.telegram ? 'Saved — leave blank to keep' : '123456789:AA...' %>" />
+        </div>
+        <div class="admin-field">
+          <label for="telegram-chat">Chat ID</label>
+          <input class="admin-input" id="telegram-chat" name="telegramChatId" value="<%= alerts.chatId %>" maxlength="100" placeholder="e.g. 123456789 or -100..." />
+        </div>
+        <label class="admin-check" style="margin-top: 10px;">
+          <input type="checkbox" name="clearTelegram" />
+          Remove saved Telegram credentials
+        </label>
+      </div>
+
+      <div class="admin-card" style="box-shadow: none;">
+        <p class="admin-section-title">Email (Resend)</p>
+        <div class="admin-field">
+          <label for="alert-email">Alert recipient</label>
+          <input class="admin-input" id="alert-email" type="email" name="alertEmail" value="<%= alerts.alertEmail %>" maxlength="160" placeholder="ops@example.com" />
+        </div>
+        <div class="admin-field">
+          <label for="resend-key">Resend API key</label>
+          <input class="admin-input" id="resend-key" type="password" name="resendApiKey" autocomplete="new-password" placeholder="<%= alerts.email ? 'Saved — leave blank to keep' : 're_...' %>" />
+        </div>
+        <div class="admin-field">
+          <label for="alert-from">From address</label>
+          <input class="admin-input" id="alert-from" name="alertFrom" value="<%= alerts.from %>" maxlength="160" />
+          <p class="admin-hint">Must be a verified Resend sender/domain.</p>
+        </div>
+        <label class="admin-check" style="margin-top: 10px;">
+          <input type="checkbox" name="clearEmail" />
+          Remove saved email credentials
+        </label>
+      </div>
+    </div>
+
+    <div class="admin-actions">
+      <button type="submit" class="admin-btn">Save alert settings</button>
+    </div>
+  </form>
+</section>
+
+<%- include("partials/foot") %>

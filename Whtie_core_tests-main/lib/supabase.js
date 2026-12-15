@@ -1,3 +1,5 @@
+import { query } from "./db.js";
+
 const SUPABASE_TIMEOUT_MS = 15_000;
 
 function baseUrl() {
@@ -27,11 +29,23 @@ function secretKey() {
 }
 
 async function call(path, { method = "GET", key, body } = {}) {
+  return request(path, {
+    method,
+    apiKey: key,
+    authorization: key,
+    body,
+  });
+}
+
+async function request(
+  path,
+  { method = "GET", apiKey = publicKey(), authorization, body } = {},
+) {
   const response = await fetch(`${baseUrl()}${path}`, {
     method,
     headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
+      apikey: apiKey,
+      ...(authorization ? { Authorization: `Bearer ${authorization}` } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -104,3 +118,52 @@ export function deleteUser(userId) {
     key: secretKey(),
   });
 }
+
+export function updateUserEmail(userId, email) {
+  return call(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+    method: "PUT",
+    key: secretKey(),
+    body: { email, email_confirm: true },
+  });
+}
+
+export function getUser(userId) {
+  return call(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+    key: secretKey(),
+  });
+}
+
+/** Sends the Supabase password recovery email. */
+export function sendPasswordRecovery(email, redirectTo) {
+  return call(`/auth/v1/recover`, {
+    method: "POST",
+    key: publicKey(),
+    body: {
+      email,
+      ...(redirectTo ? { redirect_to: redirectTo } : {}),
+    },
+  });
+}
+
+export function getUserWithToken(accessToken) {
+  return request(`/auth/v1/user`, { authorization: accessToken });
+}
+
+export function updatePasswordWithToken(accessToken, password) {
+  return request(`/auth/v1/user`, {
+    method: "PUT",
+    authorization: accessToken,
+    body: { password },
+  });
+}
+
+/**
+ * Revokes every Supabase refresh session for a user. Deleting the auth
+ * sessions cascades to refresh tokens; existing access tokens expire on their
+ * own. Pair this with bumping profiles.session_version so the app's signed
+ * cookies are rejected immediately as well.
+ */
+export async function signOutAllSessions(userId) {
+  await query(`DELETE FROM auth.sessions WHERE user_id = $1`, [userId]);
+}
+
