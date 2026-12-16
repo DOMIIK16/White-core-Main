@@ -66,7 +66,7 @@ body {
 }
 
 .page-name {
-  color: #e1dcc9;
+  color: white;
   font-family: "Cormorant Garamond", serif;
   font-weight: bold;
   font-size: clamp(15px, 1vw + 0.85rem, 20px);
@@ -79,13 +79,20 @@ body {
   background: none;
   border: none;
   cursor: pointer;
+  background-color: black;
+  border: 1px rgba(214, 194, 158, 0.25) solid;
+  border-radius: 20px;
+}
+
+.hamburger:hover {
+  background-color: #111111;
+  transition: all 0.3s ease;
 }
 
 .hamburger span {
   width: 25px;
   height: 3px;
   background-color: #333;
-  transition: 0.3s;
 }
 
 .user-name-text-container {
@@ -100,7 +107,7 @@ body {
 
 .user-name-text,
 .user-referral-point-text {
-  color: #e1dcc9;
+  color: white;
   font-family: "JetBrains Mono", monospace;
   font-size: clamp(14px, 1.1vw + 0.9rem, 17px);
 }
@@ -127,9 +134,9 @@ body {
   top: 70px;
   left: 1rem;
   z-index: 1000;
-  background-color: rgba(8, 8, 8, 0.96);
+  background-color: #080808;
+  border: 1px rgba(214, 194, 158, 0.25) solid;
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(184, 135, 70, 0.25);
   border-radius: 14px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
   display: none;
@@ -147,8 +154,8 @@ body {
   width: 100%;
   box-sizing: border-box;
   padding: 0.75rem 1rem;
-  background-color: #111111;
-  border: 1px solid rgba(184, 135, 70, 0.2);
+  background-color: black;
+  border: 1px rgba(214, 194, 158, 0.25) solid;
   border-radius: 10px;
   display: flex;
   justify-content: center;
@@ -158,18 +165,16 @@ body {
 }
 
 .option-txt {
-  font-family: "Teachers", sans-serif;
-  color: #d4c4a8;
+  color: white;
+  font-family: "Cormorant Garamond", serif;
+  font-weight: bold;
   font-size: 0.95rem;
-  font-weight: 500;
-  letter-spacing: 0.3px;
   margin: 0;
   padding: 0;
 }
 
 .option:hover {
-  background-color: rgba(184, 135, 70, 0.14);
-  border-color: rgba(184, 135, 70, 0.6);
+  background-color: #080808;
   transform: translateY(-1px);
   cursor: pointer;
 }
