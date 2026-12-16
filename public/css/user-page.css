@@ -34,30 +34,6 @@ body {
   align-items: center;
 }
 
-.header-logout-form {
-  margin: 0;
-  display: flex;
-  align-items: center;
-}
-
-.header-logout-btn {
-  background-color: white;
-  border: 1px solid rgba(184, 135, 70, 0.22);
-  border-radius: 20px;
-  padding: 7px 15px;
-  text-decoration: none;
-  color: black;
-  font-size: clamp(11px, 0.8vw + 0.6rem, 13px);
-  white-space: nowrap;
-  margin: 0;
-  transition: all 0.3s ease;
-}
-
-.header-logout-btn:hover,
-.header-logout-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.2);
-}
-
 .hamburger-container {
   display: flex;
   justify-content: center;
@@ -81,7 +57,7 @@ body {
   cursor: pointer;
   background-color: #080808;
   border-radius: 5px;
-  border: 1px solid rgba(184, 135, 70, 0.22);
+  border: 1px rgba(214, 194, 158, 0.25) solid;
   padding: 10px;
   transition: all 0.3s ease;
 }
