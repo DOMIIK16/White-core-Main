@@ -135,13 +135,3 @@ if (upgradeTier) {
     openAction(".upgrade-tier-plan");
   });
 }
-
-const hamburgerBtn = document.getElementById("hamburger-btn");
-const navLinks = document.getElementById("nav-links");
-
-if (hamburgerBtn && navLinks) {
-  hamburgerBtn.addEventListener("click", () => {
-    const isExpanded = navLinks.classList.toggle("active");
-    hamburgerBtn.setAttribute("aria-expanded", isExpanded);
-  });
-}
