@@ -80,8 +80,8 @@ body {
   border: none;
   cursor: pointer;
   background-color: black;
-  border-radius: 10px;
-  padding: 4px;
+  border-radius: 5px;
+  padding: 10px;
 }
 
 .hamburger:hover {
