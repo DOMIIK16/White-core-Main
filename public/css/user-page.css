@@ -79,7 +79,7 @@ body {
   background: none;
   border: none;
   cursor: pointer;
-  background-color: #111111;
+  background-color: #080808;
   border-radius: 5px;
   border: 1px solid rgba(184, 135, 70, 0.22);
   padding: 10px;
@@ -87,11 +87,7 @@ body {
 }
 
 .hamburger:hover {
-  background-color: #080808;
-}
-
-.hamburger:active {
-  background-color: black;
+  background-color: #111111;
 }
 
 .hamburger span {
