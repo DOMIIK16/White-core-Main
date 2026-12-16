@@ -15,7 +15,25 @@
 </head>
 
 <body>
+  <nav class="navbar">
+    <a href="/" class="logo">White Core</a>
 
+    <button class="hamburger" id="hamburger-btn" aria-label="Toggle navigation" aria-expanded="false">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <form class="header-logout-form" action="/logout" method="post">
+      <button type="submit" class="header-logout-btn">Log out</button>
+    </form>
+
+    <ul class="nav-links" id="nav-links">
+      <li><a href="/home">Home</a></li>
+      <li><a href="/dashboard">Dashboard</a></li>
+      <li><a href="/profile">Profile</a></li>
+    </ul>
+  </nav>
 
   <div class="side-pane">
     <div class="dashboard option">
