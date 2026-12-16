@@ -81,7 +81,7 @@ body {
   cursor: pointer;
   background-color: black;
   border: 1px rgba(214, 194, 158, 0.25) solid;
-  border-radius: 20px;
+  border-radius: 50px;
 }
 
 .hamburger:hover {
@@ -93,6 +93,7 @@ body {
   width: 25px;
   height: 3px;
   background-color: #333;
+  padding: 4px;
 }
 
 .user-name-text-container {
