@@ -99,6 +99,36 @@ body {
   object-fit: contain;
 }
 
+.hamburger span {
+  width: 25px;
+  height: 3px;
+  background-color: #333; /* Adjust to match your theme */
+  transition: 0.3s;
+}
+
+/* Mobile view */
+@media (max-width: 768px) {
+  .hamburger {
+    display: flex;
+  }
+
+  .nav-links {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background-color: #fff; /* Adjust to match your navbar background */
+    padding: 1rem 2rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .nav-links.active {
+    display: flex;
+  }
+}
+
 .user-name-text-container {
   background-color: #b88746;
   height: 65%;
