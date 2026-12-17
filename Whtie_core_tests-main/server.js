@@ -3,6 +3,7 @@ import cookieSession from "cookie-session";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
 
 import { query, withTransaction } from "./lib/db.js";
 import {
@@ -24,6 +25,7 @@ const app = express();
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const SESSION_SECRET = process.env.SESSION_SECRET;
+const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
 
 if (!SESSION_SECRET) {
   if (IS_VERCEL) {
@@ -265,6 +267,57 @@ async function findNextTier(currentTierId) {
     [currentTierId],
   );
   return rows[0] || null;
+}
+
+/** Calls the Paystack API with the secret key. */
+async function paystackRequest(endpoint, method = "GET", body = null) {
+  if (!PAYSTACK_SECRET_KEY) {
+    throw new Error("Paystack secret key is not configured.");
+  }
+
+  const response = await fetch(`https://api.paystack.co${endpoint}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+      "Content-Type": "application/json",
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.status) {
+    throw new Error(result.message || "Paystack request failed.");
+  }
+
+  return result.data;
+}
+
+/** Redirects unpaid users to the pending-payment page. */
+async function requirePaidMembership(req, res, next) {
+  try {
+    const result = await query(
+      `SELECT id
+         FROM payments
+        WHERE user_id = $1
+          AND purpose = 'registration'
+          AND status = 'paid'
+          AND provider = 'paystack'
+        LIMIT 1`,
+      [req.session.userId],
+    );
+
+    if (result.rowCount === 0) {
+      return res.redirect("/payment/pending");
+    }
+
+    next();
+  } catch (error) {
+    console.error("Membership verification failed:", error);
+    return res
+      .status(503)
+      .send("We couldn't verify your membership. Please try again shortly.");
+  }
 }
 
 async function loadDashboard(userId) {
@@ -702,57 +755,60 @@ app.post(
       );
     }
 
-    // The handle_new_user trigger has created the profile by now. Record the
-    // registration fee that still needs to be confirmed. The chosen tier is
-    // stored on the payment only; confirm_payment applies it to the profile
-    // once the money is confirmed, so unpaid sign-ups cannot unlock tier
-    // perks, badges or higher commission rates.
+    // Record the registration fee as a pending Paystack payment. The chosen
+    // tier is stored on the payment only; it is applied to the profile once
+    // Paystack confirms the payment via /payment/callback.
     try {
+      // Generate a unique reference for this payment.
+      const reference = `WC-${randomUUID()}`;
+
+      // Paystack expects the amount in kobo, not naira.
+      const amountInKobo = Math.round(Number(tier.registration_fee) * 100);
+
       await withTransaction(async (client) => {
         await client.query(
           `INSERT INTO payments
-             (user_id, purpose, tier_id, amount, currency, status, provider, metadata)
-           VALUES ($1, 'registration', $2, $3, 'NGN', 'pending', 'manual', $4::jsonb)`,
+             (user_id, purpose, tier_id, amount, currency, status, provider, provider_reference, metadata)
+           VALUES ($1, 'registration', $2, $3, 'NGN', 'pending', 'paystack', $4, $5::jsonb)`,
           [
             authUser.id,
             tier.id,
             tier.registration_fee,
+            reference,
             JSON.stringify({ source: "web" }),
           ],
         );
       });
+
+      // Ask Paystack to create the checkout session.
+      const payment = await paystackRequest("/transaction/initialize", "POST", {
+        email: authUser.email,
+        amount: amountInKobo,
+        currency: "NGN",
+        reference,
+        callback_url: `${appBaseUrl(req)}/payment/callback`,
+        metadata: {
+          payment_reference: reference,
+          user_id: authUser.id,
+          tier_id: tier.id,
+          purpose: "registration",
+        },
+      });
+
+      // Send the user to Paystack checkout.
+      return res.redirect(payment.authorization_url);
     } catch (error) {
-      // The account exists and is usable; do not block the sign-up over a
-      // bookkeeping row. The failure is logged for the operator.
-      console.error("Could not record registration payment:", error);
+      console.error("Payment initialization failed:", error.message);
+
+      // The account was created but payment couldn't be started. Leave the
+      // payment pending so the operator can reconcile it manually.
+      setFlash(
+        req,
+        "error",
+        "Your account was created, but we couldn't start payment. Please contact support before registering again.",
+      );
+      res.redirect("/login");
     }
-
-    void notifyOperators({
-      title: "New registration",
-      lines: [
-        `User: ${form.username} <${form.email}>`,
-        `Plan: ${tier.name}`,
-        `Registration fee: ₦${money(tier.registration_fee)} (pending)`,
-      ],
-      url: `${requestBaseUrl(req)}/admin`,
-    });
-
-    const newProfile = await query(
-      `SELECT session_version FROM profiles WHERE id = $1`,
-      [authUser.id],
-    );
-
-    req.session = {
-      userId: authUser.id,
-      email: authUser.email,
-      sessionVersion: Number(newProfile.rows[0]?.session_version || 0),
-    };
-    setFlash(
-      req,
-      "success",
-      `Welcome to White Core, ${form.username}! Your ${tier.name} plan activates once your registration payment is confirmed.`,
-    );
-    res.redirect("/user-page");
   }),
 );
 
@@ -955,6 +1011,7 @@ app.post(
 app.get(
   "/user-page",
   requireAuth,
+  requirePaidMembership,
   asyncRoute(async (req, res) => {
     const [dashboard, quests, team, minimum, miniLeaderboardResult] =
       await Promise.all([
@@ -1782,6 +1839,143 @@ app.post(
     res.redirect("/user-page?tab=settings");
   }),
 );
+
+app.get(
+  "/payment/callback",
+  asyncRoute(async (req, res) => {
+    const reference = req.query.reference;
+
+    if (!reference || typeof reference !== "string") {
+      return res.redirect("/payment/pending");
+    }
+
+    // 1. Find the payment in our database.
+    const paymentResult = await query(
+      `SELECT
+         p.id,
+         p.user_id,
+         p.tier_id,
+         p.amount,
+         p.currency,
+         p.status,
+         p.purpose,
+         pr.email
+       FROM payments p
+       JOIN profiles pr ON pr.id = p.user_id
+       WHERE p.provider = 'paystack'
+         AND p.provider_reference = $1
+       LIMIT 1`,
+      [reference],
+    );
+
+    if (paymentResult.rowCount === 0) {
+      return res.redirect("/payment/pending");
+    }
+
+    const payment = paymentResult.rows[0];
+
+    // 2. Verify directly with Paystack.
+    const verified = await paystackRequest(
+      `/transaction/verify/${encodeURIComponent(reference)}`,
+    );
+
+    // 3. Check that the transaction matches our records.
+    const expectedAmount = Math.round(Number(payment.amount) * 100);
+
+    const paymentIsValid =
+      payment.purpose === "registration" &&
+      verified.status === "success" &&
+      verified.reference === reference &&
+      verified.amount === expectedAmount &&
+      verified.currency === payment.currency.trim() &&
+      verified.customer?.email?.toLowerCase() === payment.email.toLowerCase();
+
+    if (!paymentIsValid) {
+      return res.redirect("/payment/pending");
+    }
+
+    // 4. Update payment and membership together.
+    await withTransaction(async (client) => {
+      const lockedPayment = await client.query(
+        `SELECT id, user_id, tier_id, status
+         FROM payments
+         WHERE id = $1
+         FOR UPDATE`,
+        [payment.id],
+      );
+
+      if (lockedPayment.rowCount === 0) {
+        throw new Error("Payment record not found.");
+      }
+
+      const currentPayment = lockedPayment.rows[0];
+
+      if (
+        currentPayment.status !== "pending" &&
+        currentPayment.status !== "paid"
+      ) {
+        throw new Error("This payment cannot be activated.");
+      }
+
+      if (currentPayment.status === "pending") {
+        await client.query(
+          `UPDATE payments
+           SET status = 'paid',
+               paid_at = COALESCE(paid_at, NOW())
+           WHERE id = $1`,
+          [payment.id],
+        );
+      }
+
+      // Activate the tier associated with this payment.
+      await client.query(
+        `UPDATE profiles
+         SET tier_id = $2
+         WHERE id = $1`,
+        [payment.user_id, payment.tier_id],
+      );
+    });
+
+    // 5. Create the user's session only after verification.
+    req.session = {
+      userId: payment.user_id,
+      email: payment.email,
+    };
+
+    return res.redirect("/user-page");
+  }),
+);
+
+app.get("/payment/pending", (req, res) => {
+  res.status(402).send(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>Payment Pending | White Core</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+      </head>
+
+      <body style="
+        background: #120b08;
+        color: #e1dcc9;
+        font-family: Arial, sans-serif;
+        text-align: center;
+        padding: 80px 20px;
+      ">
+        <h1>Payment Not Confirmed</h1>
+
+        <p>
+          We couldn't confirm your registration payment.
+          If you've already paid, please wait a moment and try again.
+        </p>
+
+        <a href="/login" style="color: #b88746;">
+          Return to Login
+        </a>
+      </body>
+    </html>
+  `);
+});
 
 app.post(
   "/delete-account",
