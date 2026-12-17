@@ -15,18 +15,20 @@
 </head>
 
 <body>
-  <section class="header">
+  <nav class="header">
     <div class="header-content-parent-container">
-      <div class="white-core-heading">
-        <img class="white-core-small-icon drop" src="/images/white-core-small-img.png" alt="White Core Logo" />
+      <div class="hamburger-container">
+        <button class="hamburger drop" id="hamburger-btn" aria-label="Toggle navigation" aria-expanded="false">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
         <h2 class="page-name">White Core</h2>
       </div>
 
-      <form class="header-logout-form" action="/logout" method="post">
-        <button type="submit" class="header-logout-btn">Log out</button>
-      </form>
     </div>
-  </section>
+
+  </nav>
 
   <div class="side-pane">
     <div class="dashboard option">
