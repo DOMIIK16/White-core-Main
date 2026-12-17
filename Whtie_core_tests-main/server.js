@@ -1843,7 +1843,7 @@ app.post(
 app.get(
   "/payment/callback",
   asyncRoute(async (req, res) => {
-    const reference = req.query.reference;
+    const reference = req.query.reference || req.query.trxref;
 
     if (!reference || typeof reference !== "string") {
       return res.redirect("/payment/pending");
@@ -1869,14 +1869,35 @@ app.get(
     );
 
     if (paymentResult.rowCount === 0) {
+      console.error(`Payment not found for reference: ${reference}`);
       return res.redirect("/payment/pending");
     }
 
     const payment = paymentResult.rows[0];
 
     // 2. Verify directly with Paystack.
-    const verified = await paystackRequest(
-      `/transaction/verify/${encodeURIComponent(reference)}`,
+    let verified;
+    try {
+      verified = await paystackRequest(
+        `/transaction/verify/${encodeURIComponent(reference)}`,
+      );
+    } catch (error) {
+      console.error(
+        `Paystack verification failed for reference ${reference}:`,
+        error.message,
+      );
+      return res.redirect("/payment/pending");
+    }
+
+    console.log(
+      `Paystack verify for ${reference}:`,
+      JSON.stringify({
+        status: verified.status,
+        reference: verified.reference,
+        amount: verified.amount,
+        currency: verified.currency,
+        customerEmail: verified.customer?.email,
+      }),
     );
 
     // 3. Check that the transaction matches our records.
@@ -1886,11 +1907,22 @@ app.get(
       payment.purpose === "registration" &&
       verified.status === "success" &&
       verified.reference === reference &&
-      verified.amount === expectedAmount &&
+      Number(verified.amount) === expectedAmount &&
       verified.currency === payment.currency.trim() &&
       verified.customer?.email?.toLowerCase() === payment.email.toLowerCase();
 
     if (!paymentIsValid) {
+      console.error(`Payment validation failed for ${reference}:`, {
+        purpose: payment.purpose,
+        verifiedStatus: verified.status,
+        verifiedReference: verified.reference,
+        expectedAmount,
+        verifiedAmount: verified.amount,
+        currencyMatch: verified.currency === payment.currency.trim(),
+        emailMatch:
+          verified.customer?.email?.toLowerCase() ===
+          payment.email.toLowerCase(),
+      });
       return res.redirect("/payment/pending");
     }
 
