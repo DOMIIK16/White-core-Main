@@ -903,6 +903,10 @@ app.get("/feedback", (req, res) => {
   res.render("feedback-page");
 });
 
+app.get("/select-tier-page", (req, res) => {
+  res.render("select-tier-page");
+});
+
 app.get("/healthz", async (req, res) => {
   try {
     await query("SELECT 1");
@@ -918,7 +922,7 @@ app.get("/payment/pending", (req, res) => {
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Payment Pending | White Core</title>
+        <title>Payment Pending | White Core </title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
       </head>
 
@@ -936,8 +940,12 @@ app.get("/payment/pending", (req, res) => {
           If you've already paid, please wait a moment and try again.
         </p>
 
-        <a href="/login" style="color: #b88746;">
-          Return to Login
+        <p>
+          If you haven't paid yet, please complete your payment to activate your account.
+        </p>
+
+        <a href="/select-tier-page" style="color: #b88746;">
+          Retry payment
         </a>
       </body>
     </html>
