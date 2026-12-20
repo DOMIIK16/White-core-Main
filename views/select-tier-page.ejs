@@ -14,7 +14,7 @@
 
 <body>
   <form action="/payment/callback" method="POST">
-
+    <input type="hidden" name="reference" value="<%= form.reference %>" />
     <div class="select-tier-plan-container page active">
       <div class="user-details-container-heading">
         <h1 class="section-heading-txt">Select a Tier plan</h1>
