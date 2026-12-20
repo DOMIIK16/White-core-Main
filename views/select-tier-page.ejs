@@ -18,64 +18,64 @@
 </head>
 
 <body>
+  <section class="form-section">
 
-  <form action="/select-tier-page" method="POST">
 
-    <div class="select-tier-plan-container page active">
+    <form action="/select-tier-page" method="POST">
 
-      <div class="user-details-container-heading">
-        <h1 class="section-heading-txt">Select a Tier Plan</h1>
-      </div>
+      <div class="select-tier-plan-container page active">
 
-      <div class="select-tier-plan-content-container">
+        <div class="user-details-container-heading">
+          <h1 class="section-heading-txt">Select a Tier Plan</h1>
+        </div>
 
-        <!-- Member -->
-        <label class="plan-card-label" data-price="<%= fees.tier1 %>">
+        <div class="select-tier-plan-content-container">
 
-          <input type="radio" name="tier" value="tier1" class="tier-radio-input" <%= form.tier === "tier2" ? "" : "checked" %> />
+          <label class="plan-card-label" data-price="<%= fees.tier1 %>">
 
-          <div class="tier-heading">
-            <p class="tier-label">Member</p>
+            <input type="radio" name="tier" value="tier1" class="tier-radio-input" <%= form.tier === "tier2" ? "" : "checked" %> />
+
+            <div class="tier-heading">
+              <p class="tier-label">Member</p>
+            </div>
+
+            <div class="tier-rate">
+              <p class="rate-value">60%</p>
+            </div>
+
+          </label>
+          <label class="plan-card-label" data-price="<%= fees.tier2 %>">
+
+            <input type="radio" name="tier" value="tier2" class="tier-radio-input" <%= form.tier === "tier2" ? "checked" : "" %> />
+
+            <div class="tier-heading">
+              <p class="tier-label">Silver</p>
+            </div>
+
+            <div class="tier-rate">
+              <p class="rate-value">70%</p>
+            </div>
+
+          </label>
+
+          <div class="submit-details-btn-container">
+
+            <button type="submit" class="submit-details-btn">
+
+              <span class="submit-btn-txt payRegFee">
+                Pay
+              </span>
+
+            </button>
+
           </div>
-
-          <div class="tier-rate">
-            <p class="rate-value">60%</p>
-          </div>
-
-        </label>
-
-        <!-- Silver -->
-        <label class="plan-card-label" data-price="<%= fees.tier2 %>">
-
-          <input type="radio" name="tier" value="tier2" class="tier-radio-input" <%= form.tier === "tier2" ? "checked" : "" %> />
-
-          <div class="tier-heading">
-            <p class="tier-label">Silver</p>
-          </div>
-
-          <div class="tier-rate">
-            <p class="rate-value">70%</p>
-          </div>
-
-        </label>
-
-        <div class="submit-details-btn-container">
-
-          <button type="submit" class="submit-details-btn">
-
-            <span class="submit-btn-txt payRegFee">
-              Pay
-            </span>
-
-          </button>
 
         </div>
 
       </div>
 
-    </div>
-
-  </form>
+    </form>
+  </section>
 
   <script src="/js/select-tier-page.js"></script>
 
