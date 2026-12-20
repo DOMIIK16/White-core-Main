@@ -464,7 +464,6 @@ app.get(
       return res.redirect("/payment/pending");
     }
 
-    // 1. Find the payment in our database.
     const paymentResult = await query(
       `SELECT
          p.id,
@@ -489,12 +488,10 @@ app.get(
 
     const payment = paymentResult.rows[0];
 
-    // 2. Verify directly with Paystack.
     const verified = await paystackRequest(
       `/transaction/verify/${encodeURIComponent(reference)}`,
     );
 
-    // 3. Check that the transaction matches our records.
     const expectedAmount = Math.round(Number(payment.amount) * 100);
 
     const paymentIsValid =
@@ -509,7 +506,6 @@ app.get(
       return res.redirect("/payment/pending");
     }
 
-    // 4. Update payment and membership together.
     await withTransaction(async (client) => {
       const lockedPayment = await client.query(
         `SELECT id, user_id, tier_id, status
@@ -617,8 +613,6 @@ app.post(
 
     try {
       await withTransaction(async (client) => {
-        // The database function reads the current user from the request JWT
-        // claims, so expose the logged-in user id to this transaction.
         await client.query(
           `SELECT set_config('request.jwt.claims', $1, true)`,
           [JSON.stringify({ sub: req.session.userId, role: "authenticated" })],
@@ -884,8 +878,6 @@ app.post(
   }),
 );
 
-// Legacy tier pickers now live inside the registration form. Forward the
-// chosen tier so the matching plan stays selected.
 app.get("/select-tier-plan", (req, res) => {
   res.redirect("/register");
 });
@@ -937,7 +929,7 @@ app.get("/payment/pending", (req, res) => {
 
         <p>
           We couldn't confirm your registration payment.
-          If you've already paid, please wait a moment and try again.
+          If you've already paid, please wait a moment then retry login.
         </p>
 
         <p>
