@@ -13,7 +13,6 @@ body {
   navigation: auto; /* Enables transition on normal page clicks */
 }
 
-/* Optional: Customize the fade duration */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.5s;
@@ -39,7 +38,6 @@ body {
   width: 100%;
 }
 
-.user-details-container,
 .select-tier-plan-container {
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(15px);
@@ -80,53 +78,6 @@ body {
   font-size: clamp(14px, 1.25vw + 0.85rem, 35px);
 }
 
-.email-input,
-.password-input,
-.confirm-password-input,
-.username-input,
-.referral-code-input {
-  border-radius: 5px;
-  width: 85%;
-  height: 25px;
-  background-color: #e1dcc9;
-  outline: none;
-  border: none;
-  color: #1f150c;
-  padding: 10px 20px;
-}
-
-.next-btn-container {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.next-btn {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  background-color: #000000;
-  border: 1px solid rgba(214, 194, 158, 0.25);
-  border-radius: 10px;
-  transition: all 0.5s ease;
-}
-
-.next-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-}
-
-.next-btn-txt {
-  margin: 0;
-  padding: 4px 7px;
-  font-size: clamp(14px, 1.25vw + 0.85rem, 16px);
-  font-family: "Cormorant Garamond", serif;
-  color: #b8a98f;
-  font-weight: bold;
-}
-
 .plan-card-label {
   border: 1px solid rgba(184, 135, 70, 0.28);
   border-radius: 10px;
@@ -144,34 +95,11 @@ body {
   background: rgba(184, 135, 70, 0.07);
 }
 
-.tier-badge {
-  border-radius: 50%;
-  border: 1px solid #b88746;
-  background: rgba(184, 135, 70, 0.1);
-  color: #d6b477;
-  padding: 7px 10px;
-  margin: 0;
-}
-
-.tier-badge.silver {
-  color: #d1d1d1;
-  border-color: #929292;
-  background: rgba(192, 192, 192, 0.08);
-}
-
 .tier-heading {
   display: flex;
   align-items: center;
   gap: 1rem;
   width: auto;
-}
-.tier-name {
-  font-family: "Cormorant Garamond", serif;
-  font-size: clamp(20px, 1.8vw + 1rem, 26px);
-  font-weight: 600;
-  white-space: nowrap;
-  margin: 0;
-  color: #b8a98f;
 }
 
 .tier-label {
@@ -278,7 +206,6 @@ body {
 }
 
 @media (max-width: 1000px) {
-  .user-details-container,
   .select-tier-plan-container {
     width: 70%;
   }
@@ -288,7 +215,6 @@ body {
 }
 
 @media (max-width: 400px) {
-  .user-details-container,
   .select-tier-plan-container {
     width: 80%;
   }

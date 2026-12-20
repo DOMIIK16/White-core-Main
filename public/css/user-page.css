@@ -240,22 +240,6 @@ body {
   gap: 0.5rem;
 }
 
-.tier-badge {
-  border-radius: 50%;
-  border: 1px solid #b88746;
-  background: rgba(184, 135, 70, 0.1);
-  color: #d6b477;
-  padding: 7px 19px;
-  margin: 0;
-  font-size: clamp(70px, 1.25vw + 0.85rem, 80px);
-}
-
-.tier-badge.silver {
-  color: #d1d1d1;
-  border-color: #929292;
-  background: rgba(192, 192, 192, 0.08);
-}
-
 .header-text {
   font-family: "Cormorant Garamond", serif;
   color: #b88746;
