@@ -104,9 +104,8 @@ async function requirePaidMembership(req, res, next) {
    LIMIT 1`,
       [req.session.userId],
     );
-
     if (result.rowCount === 0) {
-      return res.redirect("/payment/pending");
+      return res.redirect("/select-tier-page");
     }
 
     next();
@@ -377,7 +376,6 @@ app.post(
 
       const paymentId = paymentResult.rows[0].id;
 
-      // Ask Paystack to create the checkout session.
       const payment = await paystackRequest("/transaction/initialize", "POST", {
         email: authUser.email,
         amount: amountInKobo,
@@ -445,8 +443,27 @@ app.post(
         .render("login", { error: "Incorrect email or password.", email });
     }
 
-    req.session = { userId: session.user.id, email: session.user.email };
-    res.redirect("/user-page");
+    req.session = {
+      userId: session.user.id,
+      email: session.user.email,
+    };
+
+    const paymentResult = await query(
+      `SELECT id
+   FROM payments
+   WHERE user_id = $1
+     AND purpose = 'registration'
+     AND status = 'paid'
+     AND provider = 'paystack'
+   LIMIT 1`,
+      [session.user.id],
+    );
+
+    if (paymentResult.rowCount === 0) {
+      return res.redirect("/select-tier-page");
+    }
+
+    return res.redirect("/user-page");
   }),
 );
 
@@ -507,11 +524,12 @@ app.get(
     }
 
     await withTransaction(async (client) => {
+      // Lock the payment record.
       const lockedPayment = await client.query(
         `SELECT id, user_id, tier_id, status
-         FROM payments
-         WHERE id = $1
-         FOR UPDATE`,
+     FROM payments
+     WHERE id = $1
+     FOR UPDATE`,
         [payment.id],
       );
 
@@ -528,25 +546,52 @@ app.get(
         throw new Error("This payment cannot be activated.");
       }
 
+      // Lock the user's profile.
+      const lockedProfile = await client.query(
+        `SELECT id
+     FROM profiles
+     WHERE id = $1
+     FOR UPDATE`,
+        [payment.user_id],
+      );
+
+      if (lockedProfile.rowCount === 0) {
+        throw new Error("User profile not found.");
+      }
+
+      // Check whether another registration payment was already completed.
+      const previousPaidPayment = await client.query(
+        `SELECT id
+     FROM payments
+     WHERE user_id = $1
+       AND purpose = 'registration'
+       AND status = 'paid'
+       AND id <> $2
+     LIMIT 1`,
+        [payment.user_id, payment.id],
+      );
+
+      // Record this successful transaction.
       if (currentPayment.status === "pending") {
         await client.query(
           `UPDATE payments
-           SET status = 'paid',
-               paid_at = COALESCE(paid_at, NOW())
-           WHERE id = $1`,
+       SET status = 'paid',
+           paid_at = COALESCE(paid_at, NOW())
+       WHERE id = $1`,
           [payment.id],
         );
       }
 
-      // Activate the tier associated with this payment.
-      await client.query(
-        `UPDATE profiles
-         SET tier_id = $2
-         WHERE id = $1`,
-        [payment.user_id, payment.tier_id],
-      );
+      // Only activate the tier if another payment hasn't already activated the account.
+      if (previousPaidPayment.rowCount === 0) {
+        await client.query(
+          `UPDATE profiles
+       SET tier_id = $2
+       WHERE id = $1`,
+          [payment.user_id, payment.tier_id],
+        );
+      }
     });
-
     // 5. Create the user's session only after verification.
     req.session = {
       userId: payment.user_id,
@@ -878,14 +923,169 @@ app.post(
   }),
 );
 
-app.get("/select-tier-plan", (req, res) => {
-  res.redirect("/register");
-});
+app.get(
+  "/select-tier-page",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    // Check whether the user has already paid.
+    const paidPayment = await query(
+      `SELECT id
+       FROM payments
+       WHERE user_id = $1
+         AND purpose = 'registration'
+         AND status = 'paid'
+         AND provider = 'paystack'
+       LIMIT 1`,
+      [req.session.userId],
+    );
 
-app.post("/selected-tier-plan", (req, res) => {
-  const tier = String(req.body.tier || "").trim();
-  res.redirect(tier === "tier2" ? "/register?tier=tier2" : "/register");
-});
+    if (paidPayment.rowCount > 0) {
+      return res.redirect("/user-page");
+    }
+
+    // Find the user's latest pending registration payment.
+    const pendingPayment = await query(
+      `SELECT tp.slug
+       FROM payments p
+       JOIN tier_plans tp ON tp.id = p.tier_id
+       WHERE p.user_id = $1
+         AND p.purpose = 'registration'
+         AND p.status = 'pending'
+         AND p.provider = 'paystack'
+       ORDER BY p.created_at DESC
+       LIMIT 1`,
+      [req.session.userId],
+    );
+
+    if (pendingPayment.rowCount === 0) {
+      return res.redirect("/payment/pending");
+    }
+
+    // Retrieve the actual tier prices from the database.
+    const tierPlans = await query(
+      `SELECT slug, registration_fee
+       FROM tier_plans
+       WHERE is_active = true
+         AND slug IN ('tier1', 'tier2')`,
+    );
+
+    const fees = {};
+
+    tierPlans.rows.forEach((tier) => {
+      fees[tier.slug] = Number(tier.registration_fee);
+    });
+
+    res.render("select-tier-page", {
+      form: {
+        tier: pendingPayment.rows[0].slug,
+      },
+      fees,
+    });
+  }),
+);
+
+app.post(
+  "/select-tier-page",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const selectedTier = String(req.body.tier || "").trim();
+
+    // Make sure the selected tier is valid.
+    if (!["tier1", "tier2"].includes(selectedTier)) {
+      return res.status(400).send("Please select a valid tier.");
+    }
+
+    // Check whether the user has already paid.
+    const paidPayment = await query(
+      `SELECT id
+       FROM payments
+       WHERE user_id = $1
+         AND purpose = 'registration'
+         AND status = 'paid'
+         AND provider = 'paystack'
+       LIMIT 1`,
+      [req.session.userId],
+    );
+
+    if (paidPayment.rowCount > 0) {
+      return res.redirect("/user-page");
+    }
+
+    // Retrieve the selected tier from the database.
+    const tier = await findTierBySlug(selectedTier);
+
+    if (!tier) {
+      return res.status(400).send("Selected tier is unavailable.");
+    }
+
+    // Retrieve the user's email.
+    const userResult = await query(
+      `SELECT email
+       FROM profiles
+       WHERE id = $1`,
+      [req.session.userId],
+    );
+
+    const user = userResult.rows[0];
+
+    if (!user) {
+      req.session = null;
+      return res.redirect("/login");
+    }
+
+    try {
+      // Generate a fresh Paystack reference.
+      const reference = `WC-${randomUUID()}`;
+
+      // Convert the registration fee from naira to kobo.
+      const amountInKobo = Math.round(Number(tier.registration_fee) * 100);
+
+      // Create a pending payment record.
+      const paymentResult = await query(
+        `INSERT INTO payments
+          (user_id, purpose, tier_id, amount, currency,
+           status, provider, provider_reference, metadata)
+         VALUES
+          ($1, 'registration', $2, $3, 'NGN',
+           'pending', 'paystack', $4, $5::jsonb)
+         RETURNING id`,
+        [
+          req.session.userId,
+          tier.id,
+          tier.registration_fee,
+          reference,
+          JSON.stringify({ source: "payment_retry" }),
+        ],
+      );
+
+      const paymentId = paymentResult.rows[0].id;
+
+      // Initialize Paystack checkout.
+      const payment = await paystackRequest("/transaction/initialize", "POST", {
+        email: user.email,
+        amount: amountInKobo,
+        currency: "NGN",
+        reference,
+        callback_url: `${appBaseUrl(req)}/payment/callback`,
+        metadata: {
+          payment_id: paymentId,
+          user_id: req.session.userId,
+          tier_id: tier.id,
+          purpose: "registration",
+        },
+      });
+
+      // Redirect the user to Paystack.
+      return res.redirect(payment.authorization_url);
+    } catch (error) {
+      console.error("Payment retry failed:", error);
+
+      return res
+        .status(500)
+        .send("We couldn't initialize your payment. Please try again.");
+    }
+  }),
+);
 
 app.get("/favicon.ico", (req, res) => {
   res.redirect(301, "/images/favicon.png");
@@ -893,10 +1093,6 @@ app.get("/favicon.ico", (req, res) => {
 
 app.get("/feedback", (req, res) => {
   res.render("feedback-page");
-});
-
-app.get("/select-tier-page", (req, res) => {
-  res.render("select-tier-page");
 });
 
 app.get("/healthz", async (req, res) => {
