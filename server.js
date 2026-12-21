@@ -11,6 +11,7 @@ import {
   signInWithPassword,
   updateUserPassword,
   deleteUser,
+  requestPasswordReset,
 } from "./lib/supabase.js";
 
 const app = express();
@@ -419,6 +420,57 @@ app.post(
 
 app.get("/login", (req, res) => {
   res.render("login", { error: null, email: "" });
+});
+
+app.get("/forgot-password", (req, res) => {
+  res.render("forgot-password", { error: null, email: "" });
+});
+
+app.post(
+  "/forgot-password",
+  asyncRoute(async (req, res) => {
+    const email = String(req.body.email || "")
+      .trim()
+      .toLowerCase();
+
+    if (!email || !email.includes("@")) {
+      return res.status(400).render("forgot-password", {
+        error: "Enter a valid email address.",
+        success: null,
+        email,
+      });
+    }
+
+    try {
+      await requestPasswordReset({
+        email,
+        redirectTo: `${appBaseUrl(req)}/reset-password`,
+      });
+
+      return res.render("forgot-password", {
+        error: null,
+        success:
+          "If an account exists with that email, a password reset link will be sent shortly.",
+        email: "",
+      });
+    } catch (error) {
+      console.error("Password reset request failed:", error);
+
+      return res.status(500).render("forgot-password", {
+        error: "We couldn't send your reset email. Please try again.",
+        success: null,
+        email,
+      });
+    }
+  }),
+);
+
+app.get("/reset-password", (req, res) => {
+  res.render("reset-password", {
+    supabaseUrl: process.env.SUPABASE_URL.replace(/\/+$/, ""),
+    supabaseKey:
+      process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY,
+  });
 });
 
 app.post(

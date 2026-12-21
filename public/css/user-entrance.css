@@ -39,6 +39,13 @@ body {
   width: 100%;
 }
 
+.form-success {
+  color: #70c990;
+  font-size: 14px;
+  text-align: center;
+  margin-bottom: 15px;
+}
+
 .user-details-container,
 .select-tier-plan-container {
   background: rgba(255, 255, 255, 0.05);
