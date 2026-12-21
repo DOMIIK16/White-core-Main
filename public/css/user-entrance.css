@@ -214,6 +214,15 @@ body {
   margin: 0;
 }
 
+.sub-txt {
+  font-family: "Teachers", sans-serif;
+  color: #cacaca;
+  font-size: clamp(11px, 1vw + 0.8rem, 13px);
+  margin: 0;
+  font-weight: normal;
+  text-align: center;
+}
+
 .submit-details-btn-container {
   width: 100%;
   display: flex;
