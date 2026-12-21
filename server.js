@@ -34,8 +34,6 @@ app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.set("view engine", "ejs");
 
-// Vercel can bundle the app next to the project files or run it from the
-// project root. Resolve both layouts so the EJS templates are always found.
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 function resolveDir(name) {
   const besideModule = path.join(moduleDir, name);
@@ -46,8 +44,6 @@ function resolveDir(name) {
 
 app.set("views", resolveDir("views"));
 
-// Vercel serves everything inside /public from its CDN. This still makes
-// local development and any non-Vercel host work normally.
 app.use(express.static(resolveDir("public")));
 
 app.use(express.urlencoded({ extended: true }));
@@ -64,7 +60,6 @@ app.use(
   }),
 );
 
-// Authenticated pages must never be cached by the CDN or the browser.
 app.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
@@ -89,6 +84,20 @@ function requireAuth(req, res, next) {
   if (!req.session?.userId) {
     return res.redirect("/login");
   }
+  next();
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.session?.userId) {
+    return res.redirect("/login");
+  }
+
+  const adminId = process.env.ADMIN_USER_ID;
+
+  if (!adminId || req.session.userId !== adminId) {
+    return res.status(403).send("Access denied.");
+  }
+
   next();
 }
 
@@ -351,7 +360,6 @@ app.post(
     }
 
     try {
-      // Generate a unique reference for this payment.
       const reference = `WC-${randomUUID()}`;
 
       // Paystack expects the amount in kobo, not naira.
@@ -582,7 +590,6 @@ app.get(
         );
       }
 
-      // Only activate the tier if another payment hasn't already activated the account.
       if (previousPaidPayment.rowCount === 0) {
         await client.query(
           `UPDATE profiles
@@ -637,6 +644,61 @@ app.get(
   }),
 );
 
+async function sendTelegramWithdrawalAlert(data) {
+  const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+  const CHAT_ID = process.env.TELEGRAM_ADMIN_CHAT_ID;
+
+  if (!BOT_TOKEN || !CHAT_ID) {
+    console.warn("Telegram credentials missing in .env");
+    return;
+  }
+
+  const remainingBalance = Number(data.remaining_balance || 0);
+  const requestedAmount = Number(data.amount || 0);
+  const previousBalance = remainingBalance + requestedAmount;
+
+  const message = `
+<b>💸 NEW WITHDRAWAL REQUEST</b>
+
+<b>Request ID:</b> <code>${data.withdrawal_id}</code>
+<b>Name:</b> ${data.full_name || "N/A"} (@${data.username || "no_username"})
+<b>Email:</b> ${data.email || "N/A"}
+<b>Phone:</b> ${data.phone || "N/A"}
+
+<b>💰 FINANCIALS</b>
+<b>Amount Requested:</b> ₦${requestedAmount.toLocaleString()}
+<b>Previous Balance:</b> ₦${previousBalance.toLocaleString()}
+<b>Remaining Balance:</b> ₦${remainingBalance.toLocaleString()}
+
+<b>🏦 PAYOUT DETAILS</b>
+<b>Bank:</b> ${data.bank_name}
+<b>Account No:</b> <code>${data.account_number}</code>
+<b>Account Name:</b> ${data.account_name}
+  `;
+
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: CHAT_ID,
+          text: message,
+          parse_mode: "HTML",
+        }),
+      },
+    );
+
+    const result = await response.json();
+    if (!result.ok) {
+      console.error("Telegram API Error:", result.description);
+    }
+  } catch (err) {
+    console.error("Telegram Network Error:", err);
+  }
+}
+
 app.post(
   "/withdraw",
   requireAuth,
@@ -657,15 +719,50 @@ app.post(
     }
 
     try {
+      let alertPayload;
+
       await withTransaction(async (client) => {
         await client.query(
           `SELECT set_config('request.jwt.claims', $1, true)`,
           [JSON.stringify({ sub: req.session.userId, role: "authenticated" })],
         );
-        await client.query(`SELECT public.request_withdrawal($1::numeric)`, [
-          amount,
-        ]);
+
+        const { rows: wRows } = await client.query(
+          `SELECT public.request_withdrawal($1::numeric) AS withdrawal_id`,
+          [amount],
+        );
+        const withdrawalId = wRows[0].withdrawal_id;
+
+        const { rows: detailRows } = await client.query(
+          `SELECT 
+             w.id AS withdrawal_id,
+             w.amount,
+             w.bank_name,
+             w.account_number,
+             w.account_name,
+             p.full_name,
+             p.username,
+             p.email,
+             p.phone,
+             (
+               SELECT COALESCE(SUM(t.amount), 0)
+               FROM public.transactions t
+               WHERE t.user_id = p.id
+                 AND t.status IN ('completed', 'pending')
+             ) AS remaining_balance
+           FROM public.withdrawals w
+           JOIN public.profiles p ON p.id = w.user_id
+           WHERE w.id = $1`,
+          [withdrawalId],
+        );
+
+        alertPayload = detailRows[0];
       });
+
+      if (alertPayload) {
+        await sendTelegramWithdrawalAlert(alertPayload);
+      }
+
       setFlash(
         req,
         "success",
@@ -1060,7 +1157,6 @@ app.post(
 
       const paymentId = paymentResult.rows[0].id;
 
-      // Initialize Paystack checkout.
       const payment = await paystackRequest("/transaction/initialize", "POST", {
         email: user.email,
         amount: amountInKobo,
@@ -1075,7 +1171,6 @@ app.post(
         },
       });
 
-      // Redirect the user to Paystack.
       return res.redirect(payment.authorization_url);
     } catch (error) {
       console.error("Payment retry failed:", error);
@@ -1084,6 +1179,255 @@ app.post(
         .status(500)
         .send("We couldn't initialize your payment. Please try again.");
     }
+  }),
+);
+
+// ========================================
+// ADMIN DASHBOARD
+// ========================================
+
+app.get(
+  "/admin",
+  requireAdmin,
+  asyncRoute(async (req, res) => {
+    const result = await query(`
+      SELECT
+        w.id,
+        w.user_id,
+        w.amount,
+        w.status,
+        w.bank_name,
+        w.account_number,
+        w.account_name,
+        w.rejection_reason,
+        w.requested_at,
+        w.processed_at,
+        p.username,
+        p.full_name,
+        p.email,
+        p.phone
+      FROM withdrawals w
+      JOIN profiles p ON p.id = w.user_id
+      ORDER BY
+        CASE
+          WHEN w.status = 'pending' THEN 1
+          WHEN w.status = 'approved' THEN 2
+          ELSE 3
+        END,
+        w.requested_at DESC
+    `);
+
+    const statsResult = await query(`
+      SELECT
+        COUNT(*) AS total_requests,
+
+        COUNT(*) FILTER (
+          WHERE status = 'pending'
+        ) AS pending_requests,
+
+        COUNT(*) FILTER (
+          WHERE status = 'approved'
+        ) AS approved_requests,
+
+        COUNT(*) FILTER (
+          WHERE status = 'paid'
+        ) AS paid_requests,
+
+        COUNT(*) FILTER (
+          WHERE status = 'rejected'
+        ) AS rejected_requests
+
+      FROM withdrawals
+    `);
+
+    res.render("admin", {
+      withdrawals: result.rows,
+      stats: statsResult.rows[0],
+      flash: takeFlash(req),
+    });
+  }),
+);
+
+// ========================================
+// APPROVE WITHDRAWAL
+// ========================================
+
+app.post(
+  "/admin/withdrawals/:id/approve",
+  requireAdmin,
+  asyncRoute(async (req, res) => {
+    try {
+      await withTransaction(async (client) => {
+        const withdrawal = await client.query(
+          `SELECT id, status
+           FROM withdrawals
+           WHERE id = $1
+           FOR UPDATE`,
+          [req.params.id],
+        );
+
+        if (withdrawal.rowCount === 0) {
+          throw new Error("Withdrawal not found.");
+        }
+
+        if (withdrawal.rows[0].status !== "pending") {
+          throw new Error("Only pending withdrawals can be approved.");
+        }
+
+        await client.query(
+          `UPDATE withdrawals
+           SET status = 'approved',
+               processed_at = NOW(),
+               processed_by = $1
+           WHERE id = $2`,
+          [req.session.userId, req.params.id],
+        );
+      });
+
+      setFlash(req, "success", "Withdrawal approved successfully.");
+    } catch (error) {
+      console.error("Withdrawal approval failed:", error);
+      setFlash(req, "error", error.message);
+    }
+
+    res.redirect("/admin");
+  }),
+);
+
+// ========================================
+// MARK WITHDRAWAL AS PAID
+// ========================================
+
+app.post(
+  "/admin/withdrawals/:id/paid",
+  requireAdmin,
+  asyncRoute(async (req, res) => {
+    try {
+      await withTransaction(async (client) => {
+        const withdrawal = await client.query(
+          `SELECT id, status
+           FROM withdrawals
+           WHERE id = $1
+           FOR UPDATE`,
+          [req.params.id],
+        );
+
+        if (withdrawal.rowCount === 0) {
+          throw new Error("Withdrawal not found.");
+        }
+
+        if (withdrawal.rows[0].status !== "approved") {
+          throw new Error("Only approved withdrawals can be marked as paid.");
+        }
+
+        const transaction = await client.query(
+          `UPDATE transactions
+           SET status = 'completed',
+               description = 'Withdrawal payment completed'
+           WHERE reference_id = $1
+             AND type = 'withdrawal'
+             AND status = 'pending'`,
+          [req.params.id],
+        );
+
+        if (transaction.rowCount !== 1) {
+          throw new Error(
+            "The withdrawal transaction could not be verified. No changes were made.",
+          );
+        }
+
+        await client.query(
+          `UPDATE withdrawals
+           SET status = 'paid',
+               processed_at = NOW(),
+               processed_by = $1
+           WHERE id = $2`,
+          [req.session.userId, req.params.id],
+        );
+      });
+
+      setFlash(req, "success", "Withdrawal marked as paid.");
+    } catch (error) {
+      console.error("Withdrawal payment update failed:", error);
+      setFlash(req, "error", error.message);
+    }
+
+    res.redirect("/admin");
+  }),
+);
+
+// ========================================
+// REJECT WITHDRAWAL
+// ========================================
+
+app.post(
+  "/admin/withdrawals/:id/reject",
+  requireAdmin,
+  asyncRoute(async (req, res) => {
+    try {
+      const reason = String(req.body.reason || "")
+        .trim()
+        .slice(0, 300);
+
+      await withTransaction(async (client) => {
+        const withdrawal = await client.query(
+          `SELECT id, status
+           FROM withdrawals
+           WHERE id = $1
+           FOR UPDATE`,
+          [req.params.id],
+        );
+
+        if (withdrawal.rowCount === 0) {
+          throw new Error("Withdrawal not found.");
+        }
+
+        if (!["pending", "approved"].includes(withdrawal.rows[0].status)) {
+          throw new Error("This withdrawal cannot be rejected.");
+        }
+
+        const transaction = await client.query(
+          `UPDATE transactions
+           SET status = 'failed',
+               description = 'Withdrawal rejected'
+           WHERE reference_id = $1
+             AND type = 'withdrawal'
+             AND status = 'pending'`,
+          [req.params.id],
+        );
+
+        if (transaction.rowCount !== 1) {
+          throw new Error(
+            "The withdrawal transaction could not be verified. No changes were made.",
+          );
+        }
+
+        await client.query(
+          `UPDATE withdrawals
+           SET status = 'rejected',
+               rejection_reason = $1,
+               processed_at = NOW(),
+               processed_by = $2
+           WHERE id = $3`,
+          [
+            reason || "Withdrawal request rejected.",
+            req.session.userId,
+            req.params.id,
+          ],
+        );
+      });
+
+      setFlash(
+        req,
+        "success",
+        "Withdrawal rejected. The user's balance has been restored.",
+      );
+    } catch (error) {
+      console.error("Withdrawal rejection failed:", error);
+      setFlash(req, "error", error.message);
+    }
+
+    res.redirect("/admin");
   }),
 );
 

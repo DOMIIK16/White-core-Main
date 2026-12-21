@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>White Core | Admin Dashboard</title>
+
+  <link rel="icon" href="/images/favicon.png">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #1f150c;
+      color: #e1dcc9;
+      font-family: Arial, sans-serif;
+      padding: 30px;
+    }
+
+    .admin-container {
+      max-width: 1400px;
+      margin: auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 35px;
+    }
+
+    header h1 {
+      font-size: 28px;
+      color: #e1dcc9;
+    }
+
+    header p {
+      color: #b8a98f;
+      margin-top: 8px;
+    }
+
+    .logout-btn {
+      background: #b88746;
+      color: #1f150c;
+      padding: 12px 20px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 15px;
+      margin-bottom: 35px;
+    }
+
+    .stat-card {
+      background: #080808;
+      padding: 22px;
+      border: 1px solid #45301d;
+      border-radius: 12px;
+    }
+
+    .stat-card p {
+      color: #b8a98f;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card h2 {
+      font-size: 27px;
+      color: #b88746;
+    }
+
+    .table-container {
+      background: #080808;
+      border-radius: 12px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    .table-container h2 {
+      margin-bottom: 20px;
+      font-size: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1050px;
+    }
+
+    th,
+    td {
+      padding: 15px 12px;
+      text-align: left;
+      border-bottom: 1px solid #29221b;
+      font-size: 13px;
+    }
+
+    th {
+      color: #b88746;
+      font-weight: 600;
+    }
+
+    td {
+      color: #e1dcc9;
+    }
+
+    .user-info {
+      line-height: 1.7;
+    }
+
+    .user-info small {
+      color: #b8a98f;
+    }
+
+    .bank-info {
+      line-height: 1.7;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 7px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+
+    .pending {
+      background: #45351b;
+      color: #f2c879;
+    }
+
+    .approved {
+      background: #183a42;
+      color: #83d7e8;
+    }
+
+    .paid {
+      background: #173c29;
+      color: #7ee0a5;
+    }
+
+    .rejected,
+    .cancelled {
+      background: #461e1e;
+      color: #ff9292;
+    }
+
+    .action-form {
+      margin-bottom: 8px;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      padding: 9px 12px;
+      border-radius: 5px;
+      font-weight: bold;
+      font-size: 12px;
+      width: 100%;
+    }
+
+    .approve-btn {
+      background: #b88746;
+      color: #1f150c;
+    }
+
+    .paid-btn {
+      background: #247747;
+      color: white;
+    }
+
+    .reject-btn {
+      background: #8e3030;
+      color: white;
+    }
+
+    .reason-input {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 7px;
+      background: #1f150c;
+      color: white;
+      border: 1px solid #45301d;
+      border-radius: 5px;
+    }
+
+    .flash {
+      padding: 14px;
+      border-radius: 7px;
+      margin-bottom: 20px;
+    }
+
+    .flash.success {
+      background: #173c29;
+      color: #7ee0a5;
+    }
+
+    .flash.error {
+      background: #461e1e;
+      color: #ff9292;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 35px;
+      color: #b8a98f;
+    }
+
+    @media (max-width: 900px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 550px) {
+      body {
+        padding: 15px;
+      }
+
+      header h1 {
+        font-size: 21px;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .stat-card {
+        padding: 15px;
+      }
+
+      .stat-card h2 {
+        font-size: 22px;
+      }
+
+      .table-container {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="admin-container">
+
+    <header>
+
+      <div>
+        <h1>White Core Admin</h1>
+        <p>Withdrawal Management Dashboard</p>
+      </div>
+
+      <form action="/logout" method="POST">
+        <button type="submit" class="logout-btn">
+          Logout
+        </button>
+      </form>
+
+    </header>
+
+
+    <% if (flash) { %>
+
+    <div class="flash <%= flash.type %>">
+      <%= flash.message %>
+    </div>
+
+    <% } %>
+
+
+    <!-- STATISTICS -->
+
+    <section class="stats-grid">
+
+      <div class="stat-card">
+        <p>Total Requests</p>
+        <h2><%= stats.total_requests %></h2>
+      </div>
+
+      <div class="stat-card">
+        <p>Pending</p>
+        <h2><%= stats.pending_requests %></h2>
+      </div>
+
+      <div class="stat-card">
+        <p>Approved</p>
+        <h2><%= stats.approved_requests %></h2>
+      </div>
+
+      <div class="stat-card">
+        <p>Paid</p>
+        <h2><%= stats.paid_requests %></h2>
+      </div>
+
+      <div class="stat-card">
+        <p>Rejected</p>
+        <h2><%= stats.rejected_requests %></h2>
+      </div>
+
+    </section>
+
+
+    <!-- WITHDRAWAL REQUESTS -->
+
+    <section class="table-container">
+
+      <h2>Withdrawal Requests</h2>
+
+      <% if (withdrawals.length === 0) { %>
+
+      <div class="empty">
+        No withdrawal requests found.
+      </div>
+
+      <% } else { %>
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>User</th>
+            <th>Amount</th>
+            <th>Bank Details</th>
+            <th>Date Requested</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <% withdrawals.forEach((item) => { %>
+
+          <tr>
+
+            <td>
+
+              <div class="user-info">
+
+                <strong>
+                  <%= item.username %>
+                </strong>
+
+                <br>
+
+                <small>
+                  <%= item.full_name || "No display name" %>
+                </small>
+
+                <br>
+
+                <small>
+                  <%= item.email %>
+                </small>
+
+                <br>
+
+                <small>
+                  <%= item.phone || "No phone number" %>
+                </small>
+
+              </div>
+
+            </td>
+
+
+            <td>
+              <strong>
+                ₦<%= Number(item.amount).toLocaleString("en-NG", {
+                      minimumFractionDigits: 2
+                    }) %>
+              </strong>
+            </td>
+
+
+            <td>
+
+              <div class="bank-info">
+
+                <strong>
+                  <%= item.bank_name %>
+                </strong>
+
+                <br>
+
+                <%= item.account_number %>
+
+                <br>
+
+                <small>
+                  <%= item.account_name %>
+                </small>
+
+              </div>
+
+            </td>
+
+
+            <td>
+              <%= new Date(item.requested_at).toLocaleString("en-NG") %>
+            </td>
+
+
+            <td>
+
+              <span class="status <%= item.status %>">
+                <%= item.status %>
+              </span>
+
+              <% if (item.rejection_reason) { %>
+              <br>
+              <small>
+                <%= item.rejection_reason %>
+              </small>
+              <% } %>
+
+            </td>
+
+
+            <td>
+
+              <% if (item.status === "pending") { %>
+
+              <form action="/admin/withdrawals/<%= item.id %>/approve" method="POST" class="action-form">
+
+                <button class="approve-btn">
+                  Approve
+                </button>
+
+              </form>
+
+              <% } %>
+
+
+              <% if (item.status === "approved") { %>
+
+              <form action="/admin/withdrawals/<%= item.id %>/paid" method="POST" class="action-form">
+
+                <button class="paid-btn">
+                  Mark as Paid
+                </button>
+
+              </form>
+
+              <% } %>
+
+
+              <% if (
+                    item.status === "pending" ||
+                    item.status === "approved"
+                  ) { %>
+
+              <form action="/admin/withdrawals/<%= item.id %>/reject" method="POST" class="action-form" onsubmit="return confirm('Are you sure you want to reject this withdrawal?')">
+
+                <input type="text" name="reason" class="reason-input" placeholder="Rejection reason">
+
+                <button class="reject-btn">
+                  Reject
+                </button>
+
+              </form>
+
+              <% } %>
+
+            </td>
+
+          </tr>
+
+          <% }) %>
+
+        </tbody>
+
+      </table>
+
+      <% } %>
+
+    </section>
+
+  </main>
+
+</body>
+
+</html>
