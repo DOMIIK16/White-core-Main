@@ -423,7 +423,11 @@ app.get("/login", (req, res) => {
 });
 
 app.get("/forgot-password", (req, res) => {
-  res.render("forgot-password", { error: null, email: "" });
+  res.render("forgot-password", {
+    error: null,
+    success: null,
+    email: "",
+  });
 });
 
 app.post(
