@@ -949,31 +949,101 @@ app.post(
   }),
 );
 
+// Get Nigerian banks from Paystack
+app.get(
+  "/api/banks",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    try {
+      const banks = await paystackRequest("/bank?currency=NGN&perPage=100");
+
+      res.json({
+        success: true,
+        banks: banks.map((bank) => ({
+          name: bank.name,
+          code: bank.code,
+        })),
+      });
+    } catch (error) {
+      console.error("Bank list error:", error);
+      res.status(500).json({
+        success: false,
+        message: "We couldn't load the banks.",
+      });
+    }
+  }),
+);
+
+// Verify a bank account through Paystack
+app.post(
+  "/api/verify-bank-account",
+  requireAuth,
+  asyncRoute(async (req, res) => {
+    const accountNumber = String(req.body.accountNumber || "").trim();
+    const bankCode = String(req.body.bankCode || "").trim();
+
+    if (!/^\d{10}$/.test(accountNumber) || !bankCode) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid 10-digit account number and select a bank.",
+      });
+    }
+
+    try {
+      const account = await paystackRequest(
+        `/bank/resolve?account_number=${encodeURIComponent(accountNumber)}&bank_code=${encodeURIComponent(bankCode)}`,
+      );
+
+      return res.json({
+        success: true,
+        accountName: account.account_name,
+        accountNumber: account.account_number,
+      });
+    } catch (error) {
+      console.error("Account verification error:", error);
+
+      return res.status(400).json({
+        success: false,
+        message:
+          "We couldn't verify this account. Check the bank and account number.",
+      });
+    }
+  }),
+);
+
 app.post(
   "/settings/payout-account",
   requireAuth,
   asyncRoute(async (req, res) => {
     const currentPassword = String(req.body.currentPassword || "");
-    const bankName = String(req.body.bankName || "").trim();
+    const bankCode = String(req.body.bankCode || "").trim();
     const accountNumber = String(req.body.accountNumber || "").trim();
-    const accountName = String(req.body.accountName || "").trim();
 
-    if (!bankName || !accountNumber || !accountName) {
+    if (!bankCode || !/^\d{10}$/.test(accountNumber)) {
       setFlash(
         req,
         "error",
-        "Fill in the bank name, account number and account name.",
+        "Select a bank and enter a valid 10-digit account number.",
       );
       return res.redirect("/user-page?tab=settings");
     }
 
+    // 1. Retrieve the user's email.
     const profile = await query(`SELECT email FROM profiles WHERE id = $1`, [
       req.session.userId,
     ]);
 
+    const email = profile.rows[0]?.email;
+
+    if (!email) {
+      setFlash(req, "error", "We could not verify your account.");
+      return res.redirect("/user-page?tab=settings");
+    }
+
+    // 2. Verify the user's current password.
     try {
       await signInWithPassword({
-        email: profile.rows[0]?.email,
+        email,
         password: currentPassword,
       });
     } catch {
@@ -982,18 +1052,57 @@ app.post(
     }
 
     try {
+      // 3. Verify the bank account directly with Paystack.
+      const account = await paystackRequest(
+        `/bank/resolve?account_number=${encodeURIComponent(accountNumber)}&bank_code=${encodeURIComponent(bankCode)}`,
+      );
+
+      if (
+        !account.account_name ||
+        String(account.account_number) !== accountNumber
+      ) {
+        setFlash(
+          req,
+          "error",
+          "Paystack could not verify these account details.",
+        );
+        return res.redirect("/user-page?tab=settings");
+      }
+
+      // 4. Retrieve the actual bank name from Paystack.
+      const banks = await paystackRequest("/bank?currency=NGN&perPage=100");
+
+      const selectedBank = banks.find((bank) => String(bank.code) === bankCode);
+
+      if (!selectedBank) {
+        setFlash(req, "error", "The selected bank is not valid.");
+        return res.redirect("/user-page?tab=settings");
+      }
+
+      // 5. Save the verified details.
       await query(
         `UPDATE profiles
             SET payout_bank_name = $1,
                 payout_account_number = $2,
                 payout_account_name = $3
           WHERE id = $4`,
-        [bankName, accountNumber, accountName, req.session.userId],
+        [
+          selectedBank.name,
+          account.account_number,
+          account.account_name,
+          req.session.userId,
+        ],
       );
-      setFlash(req, "success", "Payout account updated.");
+
+      setFlash(req, "success", "Your verified payout account has been saved.");
     } catch (error) {
-      console.error("Payout account update failed:", error);
-      setFlash(req, "error", "We could not update your payout account.");
+      console.error("Payout account verification failed:", error);
+
+      setFlash(
+        req,
+        "error",
+        "We couldn't verify or save your bank account. Please check your details and try again.",
+      );
     }
 
     res.redirect("/user-page?tab=settings");

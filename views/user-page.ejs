@@ -252,14 +252,31 @@
 
     <div class="action-content-container update-withdrawal-account">
       <h1 class="section-heading-txt">Update withdrawal account</h1>
+
       <form action="/settings/payout-account" class="action-input-form update-withdrawal-account-form" method="post">
+
         <input type="password" name="currentPassword" class="action-input update-withdrawal-account-input" placeholder="Current password" autocomplete="current-password" required />
-        <input type="text" name="accountNumber" class="action-input update-withdrawal-account-input" placeholder="Account Number" value="<%= currentUser.payout_account_number || '' %>" required />
-        <input type="text" name="accountName" class="action-input update-withdrawal-account-input" placeholder="Account Name" value="<%= currentUser.payout_account_name || '' %>" required />
-        <input type="text" name="bankName" class="action-input update-withdrawal-account-input" placeholder="Bank Name" value="<%= currentUser.payout_bank_name || '' %>" required />
-        <button type="submit" class="submit-details-btn">
-          <p class="submit-btn-txt">Submit</p>
+
+        <select name="bankCode" id="payout-bank-code" class="action-input update-withdrawal-account-input" required>
+          <option value="">Loading banks...</option>
+        </select>
+
+        <input type="text" name="accountNumber" id="payout-account-number" class="action-input update-withdrawal-account-input" placeholder="10-digit Account Number" maxlength="10" inputmode="numeric" required />
+
+        <button type="button" id="verify-bank-account-btn" class="submit-details-btn">
+          <p class="submit-btn-txt">Verify Account</p>
         </button>
+
+        <p id="bank-verification-message"></p>
+
+        <input type="text" name="accountName" id="payout-account-name" class="action-input update-withdrawal-account-input" placeholder="Verified Account Name" readonly required />
+
+        <input type="hidden" name="bankName" id="payout-bank-name" />
+
+        <button type="submit" class="submit-details-btn" id="save-payout-account-btn" disabled>
+          <p class="submit-btn-txt">Save Account</p>
+        </button>
+
       </form>
     </div>
 
@@ -371,6 +388,7 @@
   </section>
 
   <script src="/js/user-page.js"></script>
+  <script src="/js/payout-account.js"></script>
 </body>
 
 </html>
